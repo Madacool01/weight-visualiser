@@ -1,912 +1,344 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Weight Visualiser</title>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/controls/OrbitControls.js"></script>
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    :root {
-      --bg: #050505;
-      --panel: #0a0a0a;
-      --panel-2: #111111;
-      --accent: #22c55e;
-      --accent-dim: #15803d;
-      --text: #ffffff;
-      --text-dim: #a1a1aa;
-      --border: #27272a;
-      --danger: #ef4444;
-    }
-    html, body {
-      width: 100%;
-      height: 100%;
-      background: var(--bg);
-      color: var(--text);
-      font-family: "Geist", "Outfit", ui-sans-serif, system-ui, -apple-system, sans-serif;
-      overflow: hidden;
-      -webkit-font-smoothing: antialiased;
-    }
-    #canvas-container {
-      position: fixed;
-      top: 0; left: 0; width: 100%; height: 100%;
-      z-index: 0;
-      pointer-events: none;
-    }
-
-    /* --- HERO / HEADER --- */
-    header {
-      position: fixed;
-      top: 0; left: 0; width: 100%;
-      z-index: 10;
-      padding: 24px 32px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      pointer-events: auto;
-      background: linear-gradient(180deg, rgba(5,5,5,0.9) 0%, transparent 100%);
-    }
-    .nav-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      padding: 8px 16px;
-      background: rgba(17,17,17,0.85);
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      backdrop-filter: blur(12px);
-      margin-bottom: 6px;
-      width: fit-content;
-    }
-    .pill-btn {
-      background: transparent;
-      border: none;
-      color: var(--text-dim);
-      font-size: 12px;
-      font-weight: 600;
-      padding: 6px 14px;
-      border-radius: 999px;
-      cursor: pointer;
-      transition: all 0.2s ease;
-      white-space: nowrap;
-    }
-    .pill-btn:hover { color: var(--text); background: rgba(255,255,255,0.06); }
-    .pill-btn.active {
-      background: var(--accent);
-      color: #000;
-      box-shadow: 0 0 20px rgba(34,197,94,0.35);
-    }
-
-    h1 {
-      font-size: clamp(2.2rem, 7vw, 4.5rem);
-      font-weight: 800;
-      letter-spacing: -0.02em;
-      line-height: 1.05;
-      margin: 0;
-      max-width: 100%;
-      text-transform: uppercase;
-    }
-    h1 .green { color: var(--accent); }
-    .subtitle {
-      font-size: clamp(1rem, 2.5vw, 1.4rem);
-      color: var(--text-dim);
-      margin-top: 4px;
-      max-width: 64ch;
-    }
-    .subtitle .green { color: var(--accent); font-weight: 600; }
-
-    /* --- CONTROL PANEL --- */
-    .controls {
-      position: fixed;
-      bottom: 40px; left: 50%;
-      transform: translateX(-50%);
-      z-index: 10;
-      width: min(92vw, 720px);
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-      pointer-events: auto;
-    }
-    .mode-bar {
-      display: flex;
-      gap: 10px;
-      padding: 12px;
-      background: rgba(17,17,17,0.9);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      backdrop-filter: blur(16px);
-    }
-    .mode-btn {
-      flex: 1;
-      padding: 12px 8px;
-      background: transparent;
-      border: 1px solid transparent;
-      border-radius: 12px;
-      color: var(--text-dim);
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.25s ease;
-      text-align: center;
-    }
-    .mode-btn:hover { background: rgba(255,255,255,0.04); color: var(--text); }
-    .mode-btn.active {
-      background: var(--panel-2);
-      border-color: var(--accent);
-      color: var(--accent);
-      box-shadow: 0 0 0 1px var(--accent);
-    }
-    .unit-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 12px 16px;
-      background: rgba(17,17,17,0.9);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      backdrop-filter: blur(16px);
-      font-size: 13px;
-      color: var(--text-dim);
-    }
-    .unit-toggle {
-      display: inline-flex;
-      padding: 2px;
-      background: #050505;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-    }
-    .unit-btn {
-      padding: 6px 14px;
-      background: transparent;
-      border: none;
-      border-radius: 8px;
-      color: var(--text-dim);
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.2s ease;
-    }
-    .unit-btn.active {
-      background: var(--accent);
-      color: #000;
-    }
-
-    /* --- PLATE LIBRARY --- */
-    .plate-library {
-      position: fixed;
-      top: 50%; left: 24px;
-      transform: translateY(-50%);
-      z-index: 10;
-      width: 260px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      pointer-events: auto;
-    }
-    .library-header {
-      font-size: 11px;
-      text-transform: uppercase;
-      letter-spacing: 0.12em;
-      color: var(--text-dim);
-      margin-bottom: 6px;
-    }
-    .plate-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
-      grid-auto-flow: dense;
-    }
-    .plate-tile {
-      aspect-ratio: 1;
-      background: var(--panel);
-      border: 1.5px solid var(--border);
-      border-radius: 12px;
-      cursor: pointer;
-      position: relative;
-      overflow: hidden;
-      transition: all 0.2s ease;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 6px;
-    }
-    .plate-tile:hover {
-      border-color: var(--accent);
-      background: rgba(34,197,94,0.08);
-      transform: translateY(-2px);
-    }
-    .plate-tile.selected {
-      border-color: var(--accent);
-      background: rgba(34,197,94,0.16);
-      box-shadow: 0 0 24px rgba(34,197,94,0.25);
-    }
-    .plate-visual {
-      width: 44px; height: 44px;
-      border-radius: 50%;
-      background: #1a1a1a;
-      border: 2px solid #333;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin-bottom: 4px;
-      position: relative;
-      box-shadow: inset 0 2px 4px rgba(0,0,0,0.4);
-    }
-    .plate-visual::after {
-      content: attr(data-weight);
-      position: absolute;
-      font-size: 9px;
-      font-weight: 700;
-      color: rgba(255,255,255,0.7);
-      top: 50%; left: 50%;
-      transform: translate(-50%, -50%);
-      pointer-events: none;
-    }
-    .plate-label {
-      font-size: 10px;
-      font-weight: 600;
-      color: var(--text-dim);
-      text-align: center;
-      line-height: 1.15;
-    }
-    .plate-tile.selected .plate-label { color: var(--accent); }
-
-    /* --- COMMIT BUTTON --- */
-    .commit-wrap {
-      position: fixed;
-      bottom: 40px; right: 32px;
-      z-index: 10;
-      pointer-events: auto;
-    }
-    .commit-btn {
-      width: 110px; height: 110px;
-      border-radius: 50%;
-      background: radial-gradient(circle, rgba(34,197,94,0.18) 0%, transparent 70%);
-      border: 2px solid var(--accent-dim);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      position: relative;
-      transition: all 0.2s ease;
-    }
-    .commit-btn:hover {
-      border-color: var(--accent);
-      box-shadow: 0 0 32px rgba(34,197,94,0.25);
-      transform: scale(1.05);
-    }
-    .commit-icon {
-      font-size: 28px;
-      color: var(--text-dim);
-      margin-bottom: 4px;
-      pointer-events: none;
-    }
-    .commit-label {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--text-dim);
-      pointer-events: none;
-    }
-    .commit-ring {
-      position: absolute;
-      inset: 4px;
-      border-radius: 50%;
-      border: 3px solid transparent;
-      border-top-color: var(--accent);
-      border-bottom-color: var(--accent);
-      animation: spin 1.2s linear infinite;
-      opacity: 0;
-      transition: opacity 0.2s;
-    }
-    .commit-btn.holding .commit-ring { opacity: 1; }
-    .commit-btn.holding .commit-label { color: var(--accent); }
-    .commit-btn.holding .commit-icon { color: var(--accent); }
-    @keyframes spin { to { transform: rotate(360deg); } }
-
-    /* --- TOTAL WEIGHT READOUT --- */
-    .total-wrap {
-      position: fixed;
-      bottom: 40px; left: 32px;
-      z-index: 10;
-      pointer-events: auto;
-    }
-    .total-card {
-      padding: 14px 22px;
-      background: rgba(17,17,17,0.85);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      backdrop-filter: blur(16px);
-      display: flex;
-      align-items: baseline;
-      gap: 8px;
-      min-width: fit-content;
-    }
-    .total-value {
-      font-size: 24px;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-    }
-    .total-unit {
-      font-size: 13px;
-      color: var(--text-dim);
-      font-weight: 600;
-      margin-top: 2px;
-    }
-    .total-unit .green { color: var(--accent); }
-
-    /* --- MODE LABELS --- */
-    .mode-label {
-      position: fixed;
-      top: 40px; right: 32px;
-      z-index: 10;
-      font-size: 11px;
-      text-transform: uppercase;
-      letter-spacing: 0.14em;
-      color: var(--text-dim);
-      font-weight: 600;
-      pointer-events: none;
-      background: rgba(17,17,17,0.6);
-      padding: 6px 12px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      backdrop-filter: blur(8px);
-    }
-
-    /* --- HELP HINT --- */
-    .hint {
-      position: fixed;
-      top: 92px; left: 32px;
-      z-index: 9;
-      font-size: 12px;
-      color: var(--text-dim);
-      max-width: 300px;
-      line-height: 1.5;
-      pointer-events: none;
-    }
-
-    /* Ambient glow behind canvas */
-    .ambient {
-      position: fixed;
-      top: 0; left: 0; width: 100%; height: 100%;
-      z-index: -1;
-      background:
-        radial-gradient(circle at 20% 30%, rgba(34,197,94,0.12) 0%, transparent 40%),
-        radial-gradient(circle at 80% 70%, rgba(34,197,94,0.08) 0%, transparent 40%);
-      pointer-events: none;
-    }
-  </style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Plate Visualizer — Barbell / Dumbbell / Backpack</title>
+<style>
+  :root{
+    --bg:#000000; --panel:#111214; --panel2:#17191c;
+    --text:#f2f4f3; --muted:#9aa0a3; --green:#00ff66; --green-dim:#0a3d1f;
+    --line:#232628; --chip:#1e2124;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+  .wrap{max-width:1180px;margin:0 auto;padding:20px 18px 40px}
+  header h1{margin:18px 0 4px;font-size:clamp(26px,5vw,44px);letter-spacing:.02em;font-weight:900}
+  header p{margin:0 0 16px;color:var(--muted);font-size:15px}
+  header p b{color:#fff;font-weight:700} header p span{color:var(--green);font-weight:700}
+  .layout{display:grid;grid-template-columns:340px 1fr;gap:14px}
+  @media(max-width:900px){.layout{grid-template-columns:1fr}}
+  .card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:18px;padding:16px}
+  .row{display:flex;gap:8px;flex-wrap:wrap}
+  .seg{display:flex;background:#0b0c0d;border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px;flex:1}
+  .seg button{flex:1;border:0;border-radius:9px;padding:10px 6px;background:transparent;color:var(--muted);font-weight:800;cursor:pointer;font-size:13px}
+  .seg button.active{background:var(--green);color:#04120a}
+  .unit{display:flex;background:#0b0c0d;border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px}
+  .unit button{border:0;border-radius:9px;padding:10px 14px;background:transparent;color:var(--muted);font-weight:800;cursor:pointer}
+  .unit button.active{background:#fff;color:#000}
+  h3{font-size:12px;letter-spacing:.14em;color:var(--muted);margin:16px 0 8px;text-transform:uppercase}
+  .plates{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .plate-btn{background:var(--chip);border:1px solid var(--line);border-radius:12px;color:#fff;padding:10px 6px;cursor:pointer;text-align:center}
+  .plate-btn:hover{border-color:var(--green)}
+  .plate-btn strong{display:block;font-size:15px}
+  .plate-btn small{color:var(--muted);font-size:11px}
+  .plate-btn .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:baseline}
+  .actions{display:flex;gap:8px;margin-top:10px}
+  .btn{flex:1;border-radius:12px;padding:11px;border:1px solid var(--line);background:#0b0c0d;color:#fff;font-weight:700;cursor:pointer}
+  .btn.primary{background:var(--green);color:#04120a;border-color:var(--green)}
+  .btn.danger{color:#ff8a8a}
+  label{font-size:12px;color:var(--muted);display:block;margin:10px 0 6px}
+  input,select{width:100%;background:#0b0c0d;border:1px solid var(--line);color:#fff;border-radius:10px;padding:10px}
+  .total{background:#0b0c0d;border:1px solid var(--green-dim);border-radius:14px;padding:12px;margin-top:12px}
+  .total .big{font-size:30px;font-weight:900}
+  .total .big small{font-size:14px;color:var(--muted);font-weight:600}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .chip{background:#0e1511;border:1px solid #1d3a28;color:#c9ffda;border-radius:999px;padding:6px 10px;font-size:12px;font-weight:700}
+  .log{margin-top:10px;background:#0b0c0d;border:1px dashed #2c3134;border-radius:12px;padding:10px;font-size:13px;color:#d8dbdc;white-space:pre-wrap}
+  #view{position:relative;height:620px;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:radial-gradient(900px 500px at 60% 30%,#15181b 0%,#000 60%)}
+  #view canvas{display:block;width:100%;height:100%}
+  .overlay{position:absolute;left:12px;top:12px;display:flex;gap:8px}
+  .pill{background:rgba(0,0,0,.6);border:1px solid var(--line);backdrop-filter:blur(6px);border-radius:999px;padding:7px 12px;font-size:12px;color:#cfd3d4}
+  .pill b{color:var(--green)}
+  .hint{position:absolute;right:12px;bottom:10px;color:#6b7174;font-size:12px;background:rgba(0,0,0,.5);padding:6px 10px;border-radius:999px;border:1px solid var(--line)}
+  .footer{color:#6b7174;font-size:12px;margin-top:10px;text-align:center}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}
+</script>
 </head>
 <body>
-
-  <div class="ambient"></div>
-  <div id="canvas-container"></div>
-
+<div class="wrap">
   <header>
-    <div class="nav-pill">
-      <button class="pill-btn active" data-mode="barbell">Barbell</button>
-      <button class="pill-btn" data-mode="dumbbell">Dumbbells</button>
-      <button class="pill-btn" data-mode="backpack">Backpack</button>
-      <span style="width:6px;height:6px;background:var(--border);border-radius:50%;"></span>
-      <button class="pill-btn active" data-unit="kg">kg</button>
-      <button class="pill-btn" data-unit="lbs">lbs</button>
-    </div>
     <h1>MAKE IT OFFICIAL!</h1>
-    <div class="subtitle">I'll train <span class="green">Sat &amp; Wed</span> to <span class="green">build muscle</span>.</div>
+    <p>I'll train <b>Sat &amp; Wed</b> to <span>build muscle.</span> — exact-plate tracker for home workouts</p>
   </header>
+  <div class="layout">
+    <div class="card">
+      <div class="row">
+        <div class="seg" id="modeSeg">
+          <button data-mode="barbell" class="active">Barbell</button>
+          <button data-mode="dumbbell">2× DB</button>
+          <button data-mode="backpack">Backpack</button>
+        </div>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <div class="unit" id="unitSeg">
+          <button data-unit="kg" class="active">kg</button>
+          <button data-unit="lb">lb</button>
+        </div>
+      </div>
 
-  <div class="mode-label" id="modeLabel">Barbell</div>
+      <h3 id="plateTitle">Plates per side — barbell</h3>
+      <div class="plates" id="plateGrid"></div>
+      <div class="actions">
+        <button class="btn" id="undoBtn">↩ Undo</button>
+        <button class="btn danger" id="clearBtn">Clear</button>
+      </div>
 
-  <div class="plate-library">
-    <div class="library-header">Plates</div>
-    <div class="plate-grid" id="plateGrid"></div>
-  </div>
+      <label>Bar / handle / bag weight (<span id="baseUnit">kg</span>)</label>
+      <input type="number" id="baseWeight" step="0.5" value="20" />
 
-  <div class="controls">
-    <div class="mode-bar">
-      <button class="mode-btn active" data-mode="barbell">Barbell</button>
-      <button class="mode-btn" data-mode="dumbbell">Dumbbells</button>
-      <button class="mode-btn" data-mode="backpack">Backpack</button>
-    </div>
-    <div class="unit-row">
-      <span>Unit</span>
-      <div class="unit-toggle">
-        <button class="unit-btn active" data-unit="kg">kg</button>
-        <button class="unit-btn" data-unit="lbs">lbs</button>
+      <label>Quick examples from your log</label>
+      <div class="row">
+        <button class="btn" data-preset="5.5">5.5 kg?</button>
+        <button class="btn" data-preset="5a">5 = 2×2.5</button>
+        <button class="btn" data-preset="5b">5 = 2+2+1</button>
+      </div>
+
+      <div class="total">
+        <div style="font-size:12px;color:var(--muted)" id="totalLabel">BARBELL TOTAL</div>
+        <div class="big"><span id="totalVal">20</span> <small id="totalUnit">kg</small></div>
+        <div style="font-size:12px;color:var(--muted)" id="totalSub">bar 20 + sides 0</div>
+        <div class="chips" id="chips"></div>
+        <div class="log" id="logLine">—</div>
+        <div class="actions"><button class="btn primary" id="copyBtn">Copy log line for reps log</button></div>
       </div>
     </div>
-  </div>
 
-  <div class="total-wrap">
-    <div class="total-card">
-      <div class="total-value" id="totalValue">0.0</div>
-      <div class="total-unit" id="totalUnit"><span class="green">kg</span> total</div>
+    <div>
+      <div id="view"><div class="overlay"><div class="pill" id="pillMode">BARBELL • <b>per side</b></div><div class="pill" id="pillCount">0 plates</div></div><div class="hint">drag to orbit • scroll to zoom</div></div>
+      <div class="footer">Black bumper style like your reference — plate diameter scales with weight. Backpack shows exact plates packed inside.</div>
     </div>
   </div>
+</div>
 
-  <div class="commit-wrap">
-    <div class="commit-btn" id="commitBtn">
-      <div class="commit-icon">&#8635;</div>
-      <div class="commit-label">Hold to commit</div>
-      <div class="commit-ring"></div>
-    </div>
-  </div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-  <div class="hint">Tap a plate to add it to the active side. Tap again on an already-loaded plate to remove it.</div>
+const KG_PLATES = [25,20,15,10,5,2.5,2,1.5,1.25,1,0.5];
+const LB = 2.20462;
+let mode='barbell', unit='kg';
+let sides=[]; // per-side plates (barbell / per-end-per-dumbbell) OR inside-bag plates (backpack)
+let baseWeight=20;
 
-  <script>
-    // ================= CONFIG =================
-    const KG_TO_LBS = 2.20462;
-    let currentUnit = 'kg'; // 'kg' or 'lbs'
-    let currentMode = 'barbell'; // 'barbell', 'dumbbell', 'backpack'
+const view=document.getElementById('view');
+const scene=new THREE.Scene();
+scene.fog=new THREE.FogExp2(0x000000,0.028);
+const cam=new THREE.PerspectiveCamera(42,1,0.1,100);
+cam.position.set(3.4,2.2,5.2);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+view.appendChild(renderer.domElement);
+const controls=new OrbitControls(cam,renderer.domElement);
+controls.enableDamping=true; controls.target.set(0,0.9,0);
 
-    // Available plates (kg values). Visual radius scales with weight.
-    const PLATES_KG = [
-      { kg: 0.25, color: '#e5e7eb', radius: 0.26 },
-      { kg: 0.5,  color: '#f3f4f6', radius: 0.30 },
-      { kg: 0.75, color: '#d1d5db', radius: 0.34 },
-      { kg: 1.0,  color: '#e5e7eb', radius: 0.38 },
-      { kg: 1.25, color: '#fbbf24', radius: 0.42 },
-      { kg: 1.5,  color: '#fcd34d', radius: 0.46 },
-      { kg: 2.0,  color: '#fde047', radius: 0.50 },
-      { kg: 2.5,  color: '#facc15', radius: 0.54 },
-      { kg: 5.0,  color: '#4ade80', radius: 0.66 },   // green
-      { kg: 7.5,  color: '#60a5fa', radius: 0.78 },   // blue
-      { kg: 10.0, color: '#fb923c', radius: 0.90 },   // orange
-      { kg: 15.0, color: '#f87171', radius: 1.02 },   // red
-      { kg: 20.0, color: '#c084fc', radius: 1.14 },   // purple
-      { kg: 25.0, color: '#fde047', radius: 1.26 },   // yellow
-    ];
+scene.add(new THREE.AmbientLight(0xffffff,0.85));
+const key=new THREE.DirectionalLight(0xffffff,2.2); key.position.set(4,6,5); scene.add(key);
+const rim=new THREE.DirectionalLight(0x00ff66,0.9); rim.position.set(-5,3,-4); scene.add(rim);
+const fill=new THREE.DirectionalLight(0x88aaff,0.5); fill.position.set(0,2,-6); scene.add(fill);
 
-    // ================= STATE =================
-    const state = {
-      barbell:   { left: [], right: [] },
-      dumbbell:  { left: [], right: [] },
-      backpack:  { contents: [] },
-    };
+// dust sparkles like reference
+{
+  const n=350, pos=new Float32Array(n*3);
+  for(let i=0;i<n;i++){pos[i*3]=(Math.random()-0.5)*12;pos[i*3+1]=Math.random()*5;pos[i*3+2]=(Math.random()-0.5)*8;}
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  scene.add(new THREE.Points(g,new THREE.PointsMaterial({color:0x889090,size:0.02,transparent:true,opacity:0.55})));
+}
+const ground=new THREE.Mesh(new THREE.CircleGeometry(6,48),new THREE.MeshStandardMaterial({color:0x0a0b0c,roughness:1}));
+ground.rotation.x=-Math.PI/2; scene.add(ground);
 
-    // ================= THREE.JS SETUP =================
-    const container = document.getElementById('canvas-container');
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x050505);
-    scene.fog = new THREE.FogExp2(0x050505, 0.15);
+let rig=new THREE.Group(); scene.add(rig);
+const steel=new THREE.MeshStandardMaterial({color:0xb8bec2,metalness:0.95,roughness:0.28});
+const darkSteel=new THREE.MeshStandardMaterial({color:0x2a2e31,metalness:0.8,roughness:0.45});
+const rubber=(r)=>new THREE.MeshStandardMaterial({color:0x111314,roughness:0.85,metalness:0.05});
 
-    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
-    camera.position.set(0, 2.2, 5.2);
+function plateRadius(w){ // scale diameter with weight, like real bumpers
+  if(w>=25)return 0.85; if(w>=20)return 0.80; if(w>=15)return 0.72;
+  if(w>=10)return 0.64; if(w>=5)return 0.52; if(w>=2.5)return 0.44;
+  if(w>=2)return 0.40; if(w>=1.25)return 0.36; if(w>=1)return 0.33; return 0.29;
+}
+function plateThick(w){ return w>=10?0.16 : w>=5?0.13 : w>=2?0.10 : 0.075; }
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    container.appendChild(renderer.domElement);
+function faceTexture(label){
+  const c=document.createElement('canvas'); c.width=c.height=256;
+  const x=c.getContext('2d');
+  x.fillStyle='#141617'; x.beginPath(); x.arc(128,128,126,0,7); x.fill();
+  x.strokeStyle='#232728'; x.lineWidth=6; x.beginPath(); x.arc(128,128,112,0,7); x.stroke();
+  x.fillStyle='#f2f4f3'; x.font='900 44px Arial'; x.textAlign='center'; x.textBaseline='middle';
+  const parts=String(label).split(' ');
+  x.fillText(parts[0]||'',128,108);
+  x.font='800 30px Arial'; x.fillText(parts[1]||'',128,148);
+  x.font='900 26px Arial'; x.fillStyle='#e8eaeb'; x.fillText('p',128,208);
+  const t=new THREE.CanvasTexture(c); t.anisotropy=4; return t;
+}
+function fmt(wKg){
+  return unit==='kg' ? (Number.isInteger(wKg)?String(wKg):String(wKg))+' KG' : (Math.round(wKg*LB*10)/10)+' LB';
+}
+function makePlate(wKg){
+  const r=plateRadius(wKg), t=plateThick(wKg);
+  const g=new THREE.Group();
+  const body=new THREE.Mesh(new THREE.CylinderGeometry(r,r,t,48),rubber());
+  body.rotation.z=Math.PI/2; g.add(body);
+  const tex=faceTexture(fmt(wKg));
+  const m=new THREE.MeshBasicMaterial({map:tex,transparent:true});
+  const f1=new THREE.Mesh(new THREE.CircleGeometry(r*0.92,48),m);
+  f1.position.x=t/2+0.001; f1.rotation.y=Math.PI/2; g.add(f1);
+  const f2=f1.clone(); f2.position.x=-t/2-0.001; f2.rotation.y=-Math.PI/2; g.add(f2);
+  const hub=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.09,t+0.03,24),steel);
+  hub.rotation.z=Math.PI/2; g.add(hub);
+  return {group:g,thick:t};
+}
+function bar(len=4.4,r=0.055){
+  const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,24),steel);
+  m.rotation.z=Math.PI/2; return m;
+}
+function collar(x){
+  const c=new THREE.Mesh(new THREE.CylinderGeometry(0.115,0.115,0.12,24),darkSteel);
+  c.rotation.z=Math.PI/2; c.position.x=x; return c;
+}
 
-    const controls = new THREE.OrbitControls(camera, renderer.domElement);
-    controls.enableDamping = true;
-    controls.dampingFactor = 0.05;
-    controls.rotateSpeed = 0.6;
-    controls.minDistance = 3;
-    controls.maxDistance = 9;
-    controls.enablePan = false;
-
-    // Lighting
-    const ambient = new THREE.AmbientLight(0xffffff, 0.35);
-    scene.add(ambient);
-
-    const keyLight = new THREE.DirectionalLight(0xffffff, 1.2);
-    keyLight.position.set(3, 5, 4);
-    keyLight.castShadow = true;
-    keyLight.shadow.mapSize.width = 2048;
-    keyLight.shadow.mapSize.height = 2048;
-    scene.add(keyLight);
-
-    const fillLight = new THREE.PointLight(0x22c55e, 0.8);
-    fillLight.position.set(-3, 1, 3);
-    scene.add(fillLight);
-
-    const rimLight = new THREE.SpotLight(0xffffff, 1.5);
-    rimLight.position.set(0, 4, -4);
-    rimLight.lookAt(0, 0, 0);
-    scene.add(rimLight);
-
-    // Floor
-    const floorGeo = new THREE.PlaneGeometry(40, 40);
-    const floorMat = new THREE.MeshStandardMaterial({ color: 0x080808, roughness: 0.9, metalness: 0.2 });
-    const floor = new THREE.Mesh(floorGeo, floorMat);
-    floor.rotation.x = -Math.PI / 2;
-    floor.receiveShadow = true;
-    scene.add(floor);
-
-    // ================= HELPERS =================
-    function kgToDisplay(kg) {
-      if (currentUnit === 'lbs') return (kg * KG_TO_LBS).toFixed(1);
-      return kg.toFixed(2);
-    }
-    function parseDisplay(val) {
-      if (currentUnit === 'lbs') return val / KG_TO_LBS;
-      return val;
-    }
-
-    // Create a plate mesh with weight text on face
-    let plateTextureCache = {};
-    function getPlateTexture(weightKg, colorHex) {
-      const key = weightKg.toFixed(2) + '|' + colorHex;
-      if (plateTextureCache[key]) return plateTextureCache[key];
-
-      const canvas = document.createElement('canvas');
-      canvas.width = 256; canvas.height = 256;
-      const ctx = canvas.getContext('2d');
-
-      // Plate face gradient
-      const grad = ctx.createRadialGradient(128, 128, 10, 128, 128, 128);
-      grad.addColorStop(0, '#ffffff');
-      grad.addColorStop(0.45, colorHex);
-      grad.addColorStop(1, '#0f0f0f');
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, 256, 256);
-
-      // Rim
-      ctx.strokeStyle = '#2a2a2a';
-      ctx.lineWidth = 6;
-      ctx.beginPath();
-      ctx.arc(128, 128, 118, 0, Math.PI * 2);
-      ctx.stroke();
-
-      // Center hole
-      ctx.fillStyle = '#050505';
-      ctx.beginPath();
-      ctx.arc(128, 128, 30, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = '#444';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-
-      // Weight text
-      const display = currentUnit === 'lbs' ? (weightKg * KG_TO_LBS).toFixed(0) + ' lb' : weightKg.toFixed(2) + ' kg';
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 42px "Geist", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.shadowColor = 'rgba(0,0,0,0.8)';
-      ctx.shadowBlur = 6;
-      ctx.fillText(display, 128, 128);
-
-      const tex = new THREE.CanvasTexture(canvas);
-      tex.needsUpdate = true;
-      plateTextureCache[key] = tex;
-      return tex;
-    }
-
-    function createPlate(weightKg, colorHex, radius) {
-      const texture = getPlateTexture(weightKg, colorHex);
-      const mat = new THREE.MeshStandardMaterial({
-        map: texture,
-        roughness: 0.35,
-        metalness: 0.85,
-      });
-      const geo = new THREE.CylinderGeometry(radius, radius, 0.14, 64);
-      const mesh = new THREE.Mesh(geo, mat);
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      mesh.userData = { weightKg, type: 'plate' };
-      return mesh;
-    }
-
-    function createBar(length, radius = 0.09) {
-      const geo = new THREE.CylinderGeometry(radius, radius, length, 32);
-      const mat = new THREE.MeshStandardMaterial({ color: 0x888888, metalness: 0.9, roughness: 0.2 });
-      const mesh = new THREE.Mesh(geo, mat);
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      mesh.userData = { type: 'bar' };
-      return mesh;
-    }
-
-    function createCollar() {
-      const geo = new THREE.CylinderGeometry(0.135, 0.135, 0.1, 32);
-      const mat = new THREE.MeshStandardMaterial({ color: 0x333333, metalness: 0.6, roughness: 0.4 });
-      const mesh = new THREE.Mesh(geo, mat);
-      mesh.castShadow = true;
-      return mesh;
-    }
-
-    function createBackpack() {
-      const group = new THREE.Group();
-      // Body
-      const bodyGeo = new THREE.BoxGeometry(1.1, 1.6, 0.55);
-      const bodyMat = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.8, metalness: 0.3 });
-      const body = new THREE.Mesh(bodyGeo, bodyMat);
-      body.castShadow = true; body.receiveShadow = true;
-      group.add(body);
-      // Front pocket
-      const pocketGeo = new THREE.BoxGeometry(0.95, 0.9, 0.12);
-      const pocketMat = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.9 });
-      const pocket = new THREE.Mesh(pocketGeo, pocketMat);
-      pocket.position.set(0, 0.15, 0.29);
-      pocket.castShadow = true; pocket.receiveShadow = true;
-      group.add(pocket);
-      // Straps
-      const strapGeo = new THREE.CylinderGeometry(0.04, 0.04, 0.7, 16);
-      const strapMat = new THREE.MeshStandardMaterial({ color: 0x0a0a0a });
-      const s1 = new THREE.Mesh(strapGeo, strapMat);
-      s1.position.set(-0.35, 0.4, -0.35); s1.rotation.z = 0.3;
-      s1.castShadow = true;
-      group.add(s1);
-      const s2 = new THREE.Mesh(strapGeo, strapMat);
-      s2.position.set(0.35, 0.4, -0.35); s2.rotation.z = -0.3;
-      s2.castShadow = true;
-      group.add(s2);
-      group.userData = { type: 'backpack' };
-      return group;
-    }
-
-    // ================= SCENE OBJECTS =================
-    const objects = {
-      barbell: null,
-      dumbbells: null,
-      backpack: null,
-    };
-
-    function buildBarbell() {
-      const group = new THREE.Group();
-      const bar = createBar(3.4);
-      group.add(bar);
-      // collars
-      const cL = createCollar(); cL.position.set(-1.6, 0, 0); cL.rotation.z = Math.PI/2;
-      const cR = createCollar(); cR.position.set(1.6, 0, 0); cR.rotation.z = Math.PI/2;
-      group.add(cL); group.add(cR);
-      group.userData = { type: 'barbell', barLen: 3.4, collarPos: 1.6 };
-      scene.add(group);
-      objects.barbell = group;
-      return group;
-    }
-
-    function buildDumbbells() {
-      const group = new THREE.Group();
-      // Left dumbbell
-      const lBar = createBar(1.3);
-      lBar.position.set(-1.05, 0, 0);
-      group.add(lBar);
-      const lc1 = createCollar(); lc1.position.set(-1.05 - 0.6, 0, 0); lc1.rotation.z = Math.PI/2;
-      const lc2 = createCollar(); lc2.position.set(-1.05 + 0.6, 0, 0); lc2.rotation.z = Math.PI/2;
-      group.add(lc1); group.add(lc2);
-      // Right dumbbell
-      const rBar = createBar(1.3);
-      rBar.position.set(1.05, 0, 0);
-      group.add(rBar);
-      const rc1 = createCollar(); rc1.position.set(1.05 - 0.6, 0, 0); rc1.rotation.z = Math.PI/2;
-      const rc2 = createCollar(); rc2.position.set(1.05 + 0.6, 0, 0); rc2.rotation.z = Math.PI/2;
-      group.add(rc1); group.add(rc2);
-      group.userData = { type: 'dumbbells', barLen: 1.3, collarPos: 0.6, offset: 1.05 };
-      scene.add(group);
-      objects.dumbbells = group;
-      return group;
-    }
-
-    function buildBackpack() {
-      const pack = createBackpack();
-      pack.position.set(0, 0, 0);
-      scene.add(pack);
-      objects.backpack = pack;
-      return pack;
-    }
-
-    // ================= RENDER LOGIC =================
-    const plateMeshes = []; // all plate meshes currently in scene
-
-    function clearPlates() {
-      plateMeshes.forEach(m => scene.remove(m));
-      plateMeshes.length = 0;
-    }
-
-    function totalWeightKg() {
-      let sum = 0;
-      const cur = state[currentMode];
-      if (currentMode === 'backpack') {
-        cur.contents.forEach(w => sum += w);
-      } else {
-        cur.left.forEach(w => sum += w);
-        cur.right.forEach(w => sum += w);
-      }
-      return sum;
-    }
-
-    function updateTotalReadout() {
-      const kg = totalWeightKg();
-      const el = document.getElementById('totalValue');
-      const unitEl = document.getElementById('totalUnit');
-      el.textContent = kgToDisplay(kg);
-      unitEl.innerHTML = '<span class="green">' + currentUnit.toUpperCase() + '</span> total';
-    }
-
-    function sideCapacity(mode) {
-      if (mode === 'barbell') return 3.4 / 2 - 0.18; // ~1.52 m each side
-      if (mode === 'dumbbell') return 1.3 / 2 - 0.08; // ~0.57 m each side
-      return 999;
-    }
-
-    function placePlates() {
-      clearPlates();
-      const mode = currentMode;
-      const cap = sideCapacity(mode);
-      const cur = state[mode];
-
-      const sides = mode === 'backpack' ? ['contents'] : ['left', 'right'];
-      const sideOffsets = {
-        barbell:   { left: -1, right: 1 },
-        dumbbell:  { left: -1.05, right: 1.05 },
-      };
-
-      sides.forEach(side => {
-        const weights = cur[side];
-        if (!weights || weights.length === 0) return;
-        // sort descending so heaviest goes innermost (closest to center)
-        const sorted = [...weights].sort((a, b) => b - a);
-        let cursor = 0.16; // start just past collar
-        sorted.forEach(w => {
-          const spec = PLATES_KG.find(s => s.kg === w);
-          if (!spec) return;
-          const radius = spec.radius;
-          const mesh = createPlate(w, spec.color, radius);
-          if (mode === 'backpack') {
-            // stack vertically inside backpack
-            mesh.position.set(0, -0.55 + cursor + radius * 0.9, 0.3);
-            mesh.rotation.x = Math.PI / 2;
-          } else {
-            const dir = sideOffsets[mode][side];
-            mesh.position.set(dir * (cursor + radius), 0, 0);
-            mesh.rotation.z = Math.PI / 2;
-          }
-          scene.add(mesh);
-          plateMeshes.push(mesh);
-          cursor += radius * 1.95; // spacing between plates
-          if (cursor > cap) {
-            // stop placing if out of room
-            return;
-          }
-        });
-      });
-    }
-
-    // ================= UI INTERACTION =================
-    const plateGrid = document.getElementById('plateGrid');
-    function renderPlateLibrary() {
-      plateGrid.innerHTML = '';
-      const cur = state[currentMode];
-      const counts = {};
-      const allWeights = [];
-      if (currentMode === 'backpack') {
-        cur.contents.forEach(w => allWeights.push(w));
-      } else {
-        cur.left.forEach(w => allWeights.push(w));
-        cur.right.forEach(w => allWeights.push(w));
-      }
-      allWeights.forEach(w => { counts[w] = (counts[w] || 0) + 1; });
-
-      PLATES_KG.forEach(spec => {
-        const tile = document.createElement('div');
-        tile.className = 'plate-tile';
-        tile.dataset.weight = spec.kg;
-        const has = counts[spec.kg] || 0;
-        if (has > 0) tile.classList.add('selected');
-
-        const visual = document.createElement('div');
-        visual.className = 'plate-visual';
-        visual.style.background = spec.color;
-        visual.style.boxShadow = `inset 0 2px 4px rgba(0,0,0,0.4), 0 0 14px ${spec.color}44`;
-        visual.setAttribute('data-weight', currentUnit === 'lbs' ? (spec.kg * KG_TO_LBS).toFixed(0) : spec.kg.toFixed(2));
-        tile.appendChild(visual);
-
-        const label = document.createElement('div');
-        label.className = 'plate-label';
-        label.textContent = currentUnit === 'lbs' ? ((spec.kg * KG_TO_LBS).toFixed(1)) + ' lb' : spec.kg + ' kg';
-        tile.appendChild(label);
-
-        tile.addEventListener('click', () => togglePlate(spec.kg));
-        plateGrid.appendChild(tile);
-      });
-    }
-
-    function togglePlate(weightKg) {
-      const cur = state[currentMode];
-      if (currentMode === 'backpack') {
-        const idx = cur.contents.indexOf(weightKg);
-        if (idx >= 0) cur.contents.splice(idx, 1);
-        else cur.contents.push(weightKg);
-      } else {
-        // add to lighter side; if equal, add to left
-        const sumL = cur.left.reduce((a,b)=>a+b,0);
-        const sumR = cur.right.reduce((a,b)=>a+b,0);
-        const target = sumL <= sumR ? 'left' : 'right';
-        const idx = cur[target].indexOf(weightKg);
-        if (idx >= 0) {
-          cur[target].splice(idx, 1);
-        } else {
-          cur[target].push(weightKg);
-        }
-      }
-      renderPlateLibrary();
-      placePlates();
-      updateTotalReadout();
-    }
-
-    // Mode switching
-    function setMode(mode) {
-      currentMode = mode;
-      document.querySelectorAll('[data-mode]').forEach(b => {
-        b.classList.toggle('active', b.dataset.mode === mode);
-      });
-      document.getElementById('modeLabel').textContent = mode.charAt(0).toUpperCase() + mode.slice(1);
-      // visibility of 3D groups
-      Object.values(objects).forEach(o => { if (o) o.visible = false; });
-      if (objects[mode]) objects[mode].visible = true;
-      renderPlateLibrary();
-      placePlates();
-      updateTotalReadout();
-    }
-
-    // Unit switching
-    function setUnit(unit) {
-      currentUnit = unit;
-      document.querySelectorAll('[data-unit]').forEach(b => {
-        b.classList.toggle('active', b.dataset.unit === unit);
-      });
-      renderPlateLibrary();
-      placePlates();
-      updateTotalReadout();
-    }
-
-    // Commit button hold gesture
-    const commitBtn = document.getElementById('commitBtn');
-    let holdTimer = null;
-    let holdStart = 0;
-    commitBtn.addEventListener('pointerdown', (e) => {
-      if (e.button !== 0) return;
-      commitBtn.classList.add('holding');
-      holdStart = performance.now();
-      holdTimer = setTimeout(() => {
-        commitBtn.classList.remove('holding');
-        alert('Workout logged: ' + totalWeightKg().toFixed(2) + ' kg total');
-      }, 1200);
+function build(){
+  scene.remove(rig); rig=new THREE.Group(); scene.add(rig);
+  const y = mode==='backpack'?0:0.95;
+  rig.position.y=0;
+  if(mode==='barbell'){
+    rig.add(bar());
+    [-1,1].forEach(s=>{
+      let off=1.05;
+      sides.forEach(w=>{const p=makePlate(w);p.group.position.set(s*off,y,0);rig.add(p.group);off+=p.thick+0.015;});
+      rig.add(collar(s*(off+0.06)));
     });
-    const stopHold = () => {
-      commitBtn.classList.remove('holding');
-      if (holdTimer) clearTimeout(holdTimer);
-      holdTimer = null;
-    };
-    commitBtn.addEventListener('pointerup', stopHold);
-    commitBtn.addEventListener('pointerleave', stopHold);
-
-    // ================= INIT =================
-    buildBarbell();
-    buildDumbbells();
-    buildBackpack();
-    setMode('barbell');
-    setUnit('kg');
-
-    // Resize
-    window.addEventListener('resize', () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
+    // center knurl
+    const k=new THREE.Mesh(new THREE.CylinderGeometry(0.062,0.062,0.5,16),darkSteel);
+    k.rotation.z=Math.PI/2;k.position.y=y;rig.add(k);
+  }
+  if(mode==='dumbbell'){
+    [-1.35,1.35].forEach(z=>{
+      const grp=new THREE.Group(); grp.position.set(0,y,z); rig.add(grp);
+      const h=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,1.15,20),steel);
+      h.rotation.z=Math.PI/2; grp.add(h);
+      [-1,1].forEach(s=>{
+        let off=0.32;
+        sides.forEach(w=>{const p=makePlate(w);p.group.position.x=s*off;grp.add(p.group);off+=p.thick+0.012;});
+        grp.add(collar(s*(off+0.05)));
+      });
     });
+  }
+  if(mode==='backpack'){
+    const bagMat=new THREE.MeshStandardMaterial({color:0x16191c,roughness:0.9});
+    const bag=new THREE.Mesh(new THREE.BoxGeometry(1.5,1.7,0.9),bagMat);
+    bag.position.y=0.95; rig.add(bag);
+    const front=new THREE.Mesh(new THREE.BoxGeometry(1.5,1.7,0.06),
+      new THREE.MeshStandardMaterial({color:0x0e2a18,roughness:0.7,transparent:true,opacity:0.28}));
+    front.position.set(0,0.95,0.46); rig.add(front);
+    // straps
+    [-0.4,0.4].forEach(x=>{
+      const s=new THREE.Mesh(new THREE.BoxGeometry(0.16,1.5,0.06),new THREE.MeshStandardMaterial({color:0x232628}));
+      s.position.set(x,0.95,-0.48); rig.add(s);
+    });
+    // plates stacked flat inside, visible through front
+    let py=0.35;
+    sides.forEach(w=>{
+      const p=makePlate(w);
+      p.group.rotation.z=Math.PI/2; // lay flat
+      p.group.rotation.y=Math.PI/2;
+      p.group.position.set(0,py,0);
+      p.group.scale.setScalar(0.72);
+      rig.add(p.group); py+=0.20;
+    });
+    const tag=new THREE.Mesh(new THREE.PlaneGeometry(0.9,0.28),
+      new THREE.MeshBasicMaterial({map:faceTexture('BAG '+fmt(totalKg()-bagKg())),transparent:true}));
+    tag.position.set(0,1.95,0.2); rig.add(tag);
+  }
+}
 
-    // Animation loop
-    function animate() {
-      requestAnimationFrame(animate);
-      controls.update();
+function bagKg(){ return Number(baseWeight)||0; }
+function sumSides(){ return sides.reduce((a,b)=>a+b,0); }
+function totalKg(){
+  if(mode==='barbell') return bagKg()+2*sumSides();
+  if(mode==='dumbbell') return 2*(bagKg()+2*sumSides());
+  return bagKg()+sumSides();
+}
+function display(wKg){ return unit==='kg'? Math.round(wKg*100)/100 : Math.round(wKg*LB*100)/100; }
 
-      // Slow auto-rotate of the 3D assembly
-      const time = performance.now() * 0.0005;
-      if (objects.barbell) objects.barbell.rotation.y = Math.sin(time * 0.3) * 0.05;
-      if (objects.dumbbells) objects.dumbbells.rotation.y = Math.sin(time * 0.3 + 1) * 0.05;
-      if (objects.backpack) objects.backpack.rotation.y = Math.sin(time * 0.3 + 2) * 0.05;
+// UI
+const grid=document.getElementById('plateGrid');
+function renderGrid(){
+  grid.innerHTML='';
+  KG_PLATES.forEach(w=>{
+    const b=document.createElement('button'); b.className='plate-btn';
+    const lab = unit==='kg'? w+' kg' : (Math.round(w*LB*10)/10)+' lb';
+    const sub = unit==='kg'? (Math.round(w*LB*10)/10)+' lb' : w+' kg';
+    b.innerHTML=`<strong>${lab}</strong><small>+ ${sub}</small>`;
+    b.onclick=()=>{sides.push(w);update();};
+    grid.appendChild(b);
+  });
+}
+function counts(){
+  const m={}; sides.forEach(w=>{m[w]=(m[w]||0)+1;}); return m;
+}
+function update(){
+  build(); renderGrid();
+  const t=totalKg(), d=display(t);
+  document.getElementById('totalVal').textContent=d;
+  document.getElementById('totalUnit').textContent=unit;
+  document.getElementById('baseUnit').textContent=unit;
+  const c=counts();
+  const chipStr=Object.keys(c).sort((a,b)=>b-a).map(k=>`${c[k]}× ${unit==='kg'?k:+((+k)*LB).toFixed(1)}`).join(' + ')||'empty';
+  document.getElementById('chips').innerHTML = sides.length? Object.keys(c).sort((a,b)=>b-a).map(k=>`<span class="chip">${c[k]} × ${unit==='kg'?k+' kg':((+k)*LB).toFixed(1)+' lb'}</span>`).join('') : '<span style="color:#666;font-size:12px">No plates yet — tap plates above</span>';
+  let sub='', label='', pill='';
+  if(mode==='barbell'){label='BARBELL TOTAL';sub=`bar ${display(bagKg())} + 2 sides × ${display(sumSides())} (${chipStr} per side)`;pill='BARBELL • <b>per side</b>';}
+  if(mode==='dumbbell'){label='PAIR TOTAL (2 DUMBBELLS)';sub=`2 × [ handle ${display(bagKg())} + 2 ends × ${display(sumSides())} ] (${chipStr} per end)`;pill='2× DUMBBELL • <b>per end</b>';}
+  if(mode==='backpack'){label='BACKPACK TOTAL';sub=`bag ${display(bagKg())} + plates ${display(sumSides())} (${chipStr} inside)`;pill='BACKPACK • <b>inside</b>';}
+  document.getElementById('totalLabel').textContent=label;
+  document.getElementById('totalSub').textContent=sub;
+  document.getElementById('pillMode').innerHTML=pill;
+  document.getElementById('pillCount').textContent=`${sides.length} plates • ${d} ${unit}`;
+  const logName=mode==='barbell'?'Barbell':mode==='dumbbell'?'2xDB':'Backpack';
+  document.getElementById('logLine').textContent=`${logName} ${d}${unit} — ${sub}`;
+  document.getElementById('plateTitle').textContent = mode==='backpack'?'Plates inside — backpack':mode==='dumbbell'?'Plates per end — each dumbbell':'Plates per side — barbell';
+}
 
-      renderer.render(scene, camera);
-    }
-    animate();
-  </script>
+document.getElementById('modeSeg').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b)return;
+  document.querySelectorAll('#modeSeg button').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active'); mode=b.dataset.mode; sides=[];
+  document.getElementById('baseWeight').value = mode==='barbell'?20:mode==='dumbbell'?2:0.8;
+  baseWeight=Number(document.getElementById('baseWeight').value); update();
+});
+document.getElementById('unitSeg').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b)return;
+  document.querySelectorAll('#unitSeg button').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active'); unit=b.dataset.unit; update();
+});
+document.getElementById('baseWeight').addEventListener('input',e=>{baseWeight=Number(e.target.value)||0;update();});
+document.getElementById('undoBtn').onclick=()=>{sides.pop();update();};
+document.getElementById('clearBtn').onclick=()=>{sides=[];update();};
+document.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>{
+  const p=b.dataset.preset;
+  if(mode==='backpack'){ if(p==='5.5')sides=[2.5,2,1]; if(p==='5a')sides=[2.5,2.5]; if(p==='5b')sides=[2,2,1]; }
+  else{ if(p==='5.5')sides=[2.5,2,1]; if(p==='5a')sides=[2.5]; if(p==='5b')sides=[2,2,1].slice(0,2).concat([1]).slice(0,2); if(p==='5b')sides=[2,1]; }
+  // fix 5b per-side meaning: barbell total added = 2*sum, so for demo set exact:
+  if(p==='5a'&&mode!=='backpack')sides=[2.5];
+  if(p==='5b'&&mode!=='backpack')sides=[2,0.5];
+  if(p==='5.5'&&mode!=='backpack')sides=[2,0.5,0.25];
+  // ensure values exist in library-ish (allow 0.25 for demo)
+  update();
+});
+document.getElementById('copyBtn').onclick=async()=>{
+  const t=document.getElementById('logLine').textContent;
+  try{await navigator.clipboard.writeText(t);document.getElementById('copyBtn').textContent='Copied! Paste into reps log';setTimeout(()=>document.getElementById('copyBtn').textContent='Copy log line for reps log',1500);}catch{alert(t);}
+};
+
+function resize(){
+  const w=view.clientWidth,h=view.clientHeight;
+  renderer.setSize(w,h,false); cam.aspect=w/h; cam.updateProjectionMatrix();
+}
+window.addEventListener('resize',resize);
+(function loop(){requestAnimationFrame(loop);controls.update();resize();renderer.render(scene,cam);})();
+baseWeight=Number(document.getElementById('baseWeight').value);
+update();
+</script>
 </body>
 </html>
