@@ -193,9 +193,9 @@ function bar(len=4.4,r=0.055){
   const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,24),steel);
   m.rotation.z=Math.PI/2; return m;
 }
-function collar(x){
+function collar(x,y=0){
   const c=new THREE.Mesh(new THREE.CylinderGeometry(0.115,0.115,0.12,24),darkSteel);
-  c.rotation.z=Math.PI/2; c.position.x=x; return c;
+  c.rotation.z=Math.PI/2; c.position.set(x,y,0); return c;
 }
 
 function build(){
@@ -203,15 +203,26 @@ function build(){
   const y = mode==='backpack'?0:0.95;
   rig.position.y=0;
   if(mode==='barbell'){
-    rig.add(bar());
+    const maxR=sides.length?Math.max(...sides.map(plateRadius)):0.52;
+    const barY=Math.max(0.65,maxR+0.14);
+    const b=bar(); b.position.y=barY; rig.add(b);
     [-1,1].forEach(s=>{
       let off=1.05;
-      sides.forEach(w=>{const p=makePlate(w);p.group.position.set(s*off,y,0);rig.add(p.group);off+=p.thick+0.015;});
-      rig.add(collar(s*(off+0.06)));
+      sides.forEach(w=>{const p=makePlate(w);p.group.position.set(s*off,barY,0);rig.add(p.group);off+=p.thick+0.015;});
+      rig.add(collar(s*(off+0.06),barY));
     });
-    // center knurl
+    // center knurl on the bar itself
     const k=new THREE.Mesh(new THREE.CylinderGeometry(0.062,0.062,0.5,16),darkSteel);
-    k.rotation.z=Math.PI/2;k.position.y=y;rig.add(k);
+    k.rotation.z=Math.PI/2;k.position.y=barY;rig.add(k);
+    // rack stands so the loaded bar sits visibly raised, not on the floor
+    [-0.9,0.9].forEach(x=>{
+      const post=new THREE.Mesh(new THREE.BoxGeometry(0.12,barY,0.12),darkSteel);
+      post.position.set(x,barY/2,0); rig.add(post);
+      const foot=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.08,0.6),darkSteel);
+      foot.position.set(x,0.04,0); rig.add(foot);
+      const cup=new THREE.Mesh(new THREE.BoxGeometry(0.16,0.08,0.16),darkSteel);
+      cup.position.set(x,barY-0.02,0); rig.add(cup);
+    });
   }
   if(mode==='dumbbell'){
     [-1.35,1.35].forEach(z=>{
