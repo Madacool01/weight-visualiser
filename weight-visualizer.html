@@ -225,13 +225,20 @@ function build(){
     });
   }
   if(mode==='dumbbell'){
+    const gripHalf=0.32;
+    const extra=0.10;
+    let stackLen=0;
+    sides.forEach(w=>{stackLen+=plateThick(w)+0.012;});
+    const offEnd=gripHalf+stackLen;
+    const handleHalf=offEnd+0.05+0.06+extra;
+    const handleLen=Math.max(1.15,handleHalf*2);
     [-1.35,1.35].forEach(z=>{
       const grp=new THREE.Group(); grp.position.set(0,y,z); rig.add(grp);
-      const h=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,1.15,20),steel);
+      const h=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,handleLen,20),steel);
       h.rotation.z=Math.PI/2; grp.add(h);
       [-1,1].forEach(s=>{
-        let off=0.32;
-        sides.forEach(w=>{const p=makePlate(w);p.group.position.x=s*off;grp.add(p.group);off+=p.thick+0.012;});
+        let off=gripHalf;
+        sides.forEach(w=>{const p=makePlate(w);p.group.position.x=s*(off+p.thick/2);off+=p.thick+0.012;grp.add(p.group);});
         grp.add(collar(s*(off+0.05)));
       });
     });
