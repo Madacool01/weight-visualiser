@@ -203,8 +203,8 @@ function build(){
   const y = mode==='backpack'?0:0.95;
   rig.position.y=0;
   if(mode==='barbell'){
-    const maxR=sides.length?Math.max(...sides.map(plateRadius)):0.52;
-    const barY=Math.max(0.65,maxR+0.14);
+    const maxR=plateRadius(Math.max(...KG_PLATES));
+    const barY=maxR+0.14;
     const b=bar(); b.position.y=barY; rig.add(b);
     [-1,1].forEach(s=>{
       let off=1.05;
