@@ -89,6 +89,14 @@
       <label>Bar / handle / bag weight (<span id="baseUnit">kg</span>)</label>
       <input type="number" id="baseWeight" step="0.5" value="20" />
 
+      <label>Plate loading animation</label>
+      <div class="row" style="margin-top:6px">
+        <div class="seg" id="animSeg">
+          <button data-anim="on" class="active">Animations On</button>
+          <button data-anim="off">Off</button>
+        </div>
+      </div>
+
       <label>Quick examples from your log</label>
       <div class="row">
         <button class="btn" data-preset="5.5">5.5 kg?</button>
@@ -122,6 +130,19 @@ const LB = 2.20462;
 let mode='barbell', unit='kg';
 let sides=[]; // per-side plates (barbell / per-end-per-dumbbell) OR inside-bag plates (backpack)
 let baseWeight=20;
+let animationsEnabled=true, shouldAnimate=false, plateAnims=[];
+function easeOutCubic(t){return 1-Math.pow(1-t,3);}
+function easeOutBack(t){const c=1.70158;return 1+(c+1)*Math.pow(t-1,3)+c*Math.pow(t-1,2);}
+function tickPlateAnims(now){
+  if(!plateAnims.length)return;
+  plateAnims=plateAnims.filter(a=>{
+    let t=(now-a.start)/a.dur; if(t<0)return true; if(t>1)t=1;
+    const ex=easeOutBack(t), ey=easeOutCubic(t);
+    a.obj.position.x=a.fromX+(a.toX-a.fromX)*ex;
+    a.obj.position.y=a.fromY+(a.toY-a.fromY)*ey;
+    return t<1;
+  });
+}
 
 const view=document.getElementById('view');
 const scene=new THREE.Scene();
@@ -218,6 +239,9 @@ function collar(x,y=0){
 
 function build(){
   scene.remove(rig); rig=new THREE.Group(); scene.add(rig);
+  plateAnims=[];
+  const doAnim=animationsEnabled&&shouldAnimate;
+  shouldAnimate=false;
   const y = mode==='backpack'?0:0.95;
   rig.position.y=0;
   if(mode==='barbell'){
@@ -226,7 +250,17 @@ function build(){
     const b=bar(); b.position.y=barY; rig.add(b);
     [-1,1].forEach(s=>{
       let off=1.05;
-      sides.forEach(w=>{const p=makePlate(w);p.group.position.set(s*(off+p.thick/2),barY,0);rig.add(p.group);off+=p.thick+0.002;});
+      sides.forEach((w,idx)=>{
+        const p=makePlate(w);
+        const toX=s*(off+p.thick/2);
+        p.group.position.set(toX,barY,0); rig.add(p.group);
+        if(doAnim&&(mode==='barbell')){
+          const fromX=toX+s*2.4, fromY=barY+1.6;
+          p.group.position.set(fromX,fromY,0);
+          plateAnims.push({obj:p.group,fromX,fromY,toX,toY:barY,start:performance.now()+idx*110,dur:650});
+        }
+        off+=p.thick+0.002;
+      });
       rig.add(collar(s*(off+0.06),barY));
     });
     // center knurl on the bar itself
@@ -256,7 +290,17 @@ function build(){
       h.rotation.z=Math.PI/2; grp.add(h);
       [-1,1].forEach(s=>{
         let off=gripHalf;
-        sides.forEach(w=>{const p=makePlate(w);p.group.position.x=s*(off+p.thick/2);off+=p.thick+0.002;grp.add(p.group);});
+        sides.forEach((w,idx)=>{
+          const p=makePlate(w);
+          const toX=s*(off+p.thick/2);
+          p.group.position.set(toX,0,0); grp.add(p.group);
+          if(doAnim){
+            const fromX=toX+s*1.4, fromY=1.1;
+            p.group.position.set(fromX,fromY,0);
+            plateAnims.push({obj:p.group,fromX,fromY,toX,toY:0,start:performance.now()+idx*110,dur:600});
+          }
+          off+=p.thick+0.002;
+        });
         grp.add(collar(s*(off+0.062)));
       });
     });
@@ -307,7 +351,7 @@ function renderGrid(){
     const lab = unit==='kg'? w+' kg' : (Math.round(w*LB*10)/10)+' lb';
     const sub = unit==='kg'? (Math.round(w*LB*10)/10)+' lb' : w+' kg';
     b.innerHTML=`<strong>${lab}</strong><small>+ ${sub}</small>`;
-    b.onclick=()=>{sides.push(w);update();};
+    b.onclick=()=>{sides.push(w);shouldAnimate=true;update();};
     grid.appendChild(b);
   });
 }
@@ -348,6 +392,12 @@ document.getElementById('unitSeg').addEventListener('click',e=>{
   document.querySelectorAll('#unitSeg button').forEach(x=>x.classList.remove('active'));
   b.classList.add('active'); unit=b.dataset.unit; update();
 });
+document.getElementById('animSeg').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b)return;
+  document.querySelectorAll('#animSeg button').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active'); animationsEnabled=b.dataset.anim==='on';
+  if(!animationsEnabled)plateAnims=[];
+});
 document.getElementById('baseWeight').addEventListener('input',e=>{baseWeight=Number(e.target.value)||0;update();});
 document.getElementById('undoBtn').onclick=()=>{sides.pop();update();};
 document.getElementById('clearBtn').onclick=()=>{sides=[];update();};
@@ -360,7 +410,7 @@ document.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>{
   if(p==='5b'&&mode!=='backpack')sides=[2,0.5];
   if(p==='5.5'&&mode!=='backpack')sides=[2,0.5,0.25];
   // ensure values exist in library-ish (allow 0.25 for demo)
-  update();
+  shouldAnimate=true; update();
 });
 document.getElementById('copyBtn').onclick=async()=>{
   const t=document.getElementById('logLine').textContent;
@@ -372,7 +422,7 @@ function resize(){
   renderer.setSize(w,h,false); cam.aspect=w/h; cam.updateProjectionMatrix();
 }
 window.addEventListener('resize',resize);
-(function loop(){requestAnimationFrame(loop);controls.update();resize();renderer.render(scene,cam);})();
+(function loop(){requestAnimationFrame(loop);controls.update();tickPlateAnims(performance.now());resize();renderer.render(scene,cam);})();
 baseWeight=Number(document.getElementById('baseWeight').value);
 update();
 </script>
