@@ -274,7 +274,7 @@ function build(){
         const toX=last.position.x;
         const fromX=s*3.6;
         last.position.set(fromX,barY,0);
-        plateAnims.push({obj:last,fromX,fromY:barY,fromZ:0,toX,toY:barY,toZ:0,start:t0+740,dur:700,back:true});
+        plateAnims.push({obj:last,fromX,fromY:barY,fromZ:0,toX,toY:barY,toZ:0,start:t0+740,dur:700});
       }
     });
     // center knurl on the bar itself
@@ -327,7 +327,7 @@ function build(){
           const toX=last.position.x;
           const fromX=s*(handleHalf+1.1);
           last.position.set(fromX,0,0);
-          plateAnims.push({obj:last,fromX,fromY:0,fromZ:0,toX,toY:0,toZ:0,start:t0+620,dur:600,back:true});
+          plateAnims.push({obj:last,fromX,fromY:0,fromZ:0,toX,toY:0,toZ:0,start:t0+620,dur:600});
         }
       });
     });
