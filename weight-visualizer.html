@@ -132,12 +132,13 @@ let sides=[]; // per-side plates (barbell / per-end-per-dumbbell) OR inside-bag 
 let baseWeight=20;
 let animationsEnabled=true, shouldAnimate=false, plateAnims=[];
 function easeOutCubic(t){return 1-Math.pow(1-t,3);}
+function easeInCubic(t){return t*t*t;}
 function easeOutBack(t){const c=1.70158;return 1+(c+1)*Math.pow(t-1,3)+c*Math.pow(t-1,2);}
 function tickPlateAnims(now){
   if(!plateAnims.length)return;
   plateAnims=plateAnims.filter(a=>{
     let t=(now-a.start)/a.dur; if(t<0)return true; if(t>1)t=1;
-    const e=a.back?easeOutBack(t):easeOutCubic(t);
+    const e=a.mag?easeInCubic(t):a.back?easeOutBack(t):easeOutCubic(t);
     a.obj.position.x=a.fromX+(a.toX-a.fromX)*e;
     a.obj.position.y=a.fromY+(a.toY-a.fromY)*e;
     if('fromZ' in a)a.obj.position.z=a.fromZ+(a.toZ-a.fromZ)*e;
@@ -274,7 +275,7 @@ function build(){
         const toX=last.position.x;
         const fromX=s*3.6;
         last.position.set(fromX,barY,0);
-        plateAnims.push({obj:last,fromX,fromY:barY,fromZ:0,toX,toY:barY,toZ:0,start:t0+740,dur:700});
+        plateAnims.push({obj:last,fromX,fromY:barY,fromZ:0,toX,toY:barY,toZ:0,start:t0+740,dur:700,mag:true});
       }
     });
     // center knurl on the bar itself
@@ -327,7 +328,7 @@ function build(){
           const toX=last.position.x;
           const fromX=s*(handleHalf+1.1);
           last.position.set(fromX,0,0);
-          plateAnims.push({obj:last,fromX,fromY:0,fromZ:0,toX,toY:0,toZ:0,start:t0+620,dur:600});
+          plateAnims.push({obj:last,fromX,fromY:0,fromZ:0,toX,toY:0,toZ:0,start:t0+620,dur:600,mag:true});
         }
       });
     });
