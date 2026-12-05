@@ -137,9 +137,10 @@ function tickPlateAnims(now){
   if(!plateAnims.length)return;
   plateAnims=plateAnims.filter(a=>{
     let t=(now-a.start)/a.dur; if(t<0)return true; if(t>1)t=1;
-    const ex=easeOutBack(t), ey=easeOutCubic(t);
-    a.obj.position.x=a.fromX+(a.toX-a.fromX)*ex;
-    a.obj.position.y=a.fromY+(a.toY-a.fromY)*ey;
+    const e=a.back?easeOutBack(t):easeOutCubic(t);
+    a.obj.position.x=a.fromX+(a.toX-a.fromX)*e;
+    a.obj.position.y=a.fromY+(a.toY-a.fromY)*e;
+    if('fromZ' in a)a.obj.position.z=a.fromZ+(a.toZ-a.fromZ)*e;
     return t<1;
   });
 }
@@ -250,18 +251,27 @@ function build(){
     const b=bar(); b.position.y=barY; rig.add(b);
     [-1,1].forEach(s=>{
       let off=1.05;
-      sides.forEach((w,idx)=>{
+      const made=[];
+      sides.forEach((w)=>{
         const p=makePlate(w);
         const toX=s*(off+p.thick/2);
         p.group.position.set(toX,barY,0); rig.add(p.group);
-        if(doAnim&&(mode==='barbell')){
-          const fromX=toX+s*2.4, fromY=barY+1.6;
-          p.group.position.set(fromX,fromY,0);
-          plateAnims.push({obj:p.group,fromX,fromY,toX,toY:barY,start:performance.now()+idx*110,dur:650});
-        }
+        made.push(p.group);
         off+=p.thick+0.002;
       });
-      rig.add(collar(s*(off+0.06),barY));
+      const lockX=s*(off+0.06);
+      const col=collar(lockX,barY); rig.add(col);
+      if(doAnim&&made.length){
+        const t0=performance.now();
+        const openX=lockX+s*0.65;
+        plateAnims.push({obj:col,fromX:lockX,fromY:barY,toX:openX,toY:barY,start:t0,dur:350});
+        plateAnims.push({obj:col,fromX:openX,fromY:barY,toX:lockX,toY:barY,start:t0+1150,dur:350});
+        const last=made[made.length-1];
+        const toX=last.position.x;
+        const fromX=s*(off+1.5), fromY=barY+0.12, fromZ=1.9;
+        last.position.set(fromX,fromY,fromZ);
+        plateAnims.push({obj:last,fromX,fromY,fromZ,toX,toY:barY,toZ:0,start:t0+400,dur:700});
+      }
     });
     // center knurl on the bar itself
     const k=new THREE.Mesh(new THREE.CylinderGeometry(0.062,0.062,0.5,16),darkSteel);
@@ -290,18 +300,27 @@ function build(){
       h.rotation.z=Math.PI/2; grp.add(h);
       [-1,1].forEach(s=>{
         let off=gripHalf;
-        sides.forEach((w,idx)=>{
+        const made=[];
+        sides.forEach((w)=>{
           const p=makePlate(w);
           const toX=s*(off+p.thick/2);
           p.group.position.set(toX,0,0); grp.add(p.group);
-          if(doAnim){
-            const fromX=toX+s*1.4, fromY=1.1;
-            p.group.position.set(fromX,fromY,0);
-            plateAnims.push({obj:p.group,fromX,fromY,toX,toY:0,start:performance.now()+idx*110,dur:600});
-          }
+          made.push(p.group);
           off+=p.thick+0.002;
         });
-        grp.add(collar(s*(off+0.062)));
+        const lockX=s*(off+0.062);
+        const col=collar(lockX); grp.add(col);
+        if(doAnim&&made.length){
+          const t0=performance.now();
+          const openX=lockX+s*0.4;
+          plateAnims.push({obj:col,fromX:lockX,fromY:0,toX:openX,toY:0,start:t0,dur:300});
+          plateAnims.push({obj:col,fromX:openX,fromY:0,toX:lockX,toY:0,start:t0+1000,dur:300});
+          const last=made[made.length-1];
+          const toX=last.position.x;
+          const fromX=s*(off+0.9), fromY=0.4, fromZ=1.1;
+          last.position.set(fromX,fromY,fromZ);
+          plateAnims.push({obj:last,fromX,fromY,fromZ,toX,toY:0,toZ:0,start:t0+340,dur:600});
+        }
       });
     });
   }
