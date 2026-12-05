@@ -226,7 +226,7 @@ function build(){
     const b=bar(); b.position.y=barY; rig.add(b);
     [-1,1].forEach(s=>{
       let off=1.05;
-      sides.forEach(w=>{const p=makePlate(w);p.group.position.set(s*off,barY,0);rig.add(p.group);off+=p.thick+0.015;});
+      sides.forEach(w=>{const p=makePlate(w);p.group.position.set(s*(off+p.thick/2),barY,0);rig.add(p.group);off+=p.thick+0.002;});
       rig.add(collar(s*(off+0.06),barY));
     });
     // center knurl on the bar itself
@@ -256,8 +256,8 @@ function build(){
       h.rotation.z=Math.PI/2; grp.add(h);
       [-1,1].forEach(s=>{
         let off=gripHalf;
-        sides.forEach(w=>{const p=makePlate(w);p.group.position.x=s*(off+p.thick/2);off+=p.thick+0.012;grp.add(p.group);});
-        grp.add(collar(s*(off+0.05)));
+        sides.forEach(w=>{const p=makePlate(w);p.group.position.x=s*(off+p.thick/2);off+=p.thick+0.002;grp.add(p.group);});
+        grp.add(collar(s*(off+0.062)));
       });
     });
   }
