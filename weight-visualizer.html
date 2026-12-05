@@ -170,16 +170,17 @@ function faceTexture(label){
     const chars=[...text];
     const widths=chars.map(ch=>x.measureText(ch).width);
     const total=widths.reduce((a,b)=>a+b,0)+spacing*(chars.length-1);
-    let a=centerAngle-(total/radius)/2;
+    const totalAngle=(total/radius)/2;
+    let a=top?centerAngle-totalAngle:centerAngle+totalAngle;
     chars.forEach((ch,i)=>{
       const half=(widths[i]/2)/radius;
-      a+=half;
+      a+=top?half:-half;
       const px=128+radius*Math.cos(a), py=128+radius*Math.sin(a);
       x.save(); x.translate(px,py);
       x.rotate(top?a+Math.PI/2:a-Math.PI/2);
       x.fillText(ch,0,0);
       x.restore();
-      a+=half+spacing/radius;
+      a+=top?half+spacing/radius:-(half+spacing/radius);
     });
   }
   x.fillStyle='#f2f4f3';
