@@ -263,16 +263,17 @@ function build(){
       const col=collar(lockX,barY); rig.add(col);
       if(doAnim&&made.length){
         const t0=performance.now();
-        const openX=lockX+s*0.5, sideZ=0.55;
+        const beyondX=s*2.55, sideZ=0.55;
         col.position.set(lockX,barY,0);
-        plateAnims.push({obj:col,fromX:lockX,fromY:barY,fromZ:0,toX:openX,toY:barY,toZ:sideZ,start:t0,dur:350});
-        plateAnims.push({obj:col,fromX:openX,fromY:barY,fromZ:sideZ,toX:openX,toY:barY,toZ:0,start:t0+1120,dur:220});
-        plateAnims.push({obj:col,fromX:openX,fromY:barY,fromZ:0,toX:lockX,toY:barY,toZ:0,start:t0+1360,dur:300});
+        plateAnims.push({obj:col,fromX:lockX,fromY:barY,fromZ:0,toX:beyondX,toY:barY,toZ:0,start:t0,dur:420});
+        plateAnims.push({obj:col,fromX:beyondX,fromY:barY,fromZ:0,toX:beyondX,toY:barY,toZ:sideZ,start:t0+430,dur:270});
+        plateAnims.push({obj:col,fromX:beyondX,fromY:barY,fromZ:sideZ,toX:beyondX,toY:barY,toZ:0,start:t0+1470,dur:220});
+        plateAnims.push({obj:col,fromX:beyondX,fromY:barY,fromZ:0,toX:lockX,toY:barY,toZ:0,start:t0+1700,dur:380});
         const last=made[made.length-1];
         const toX=last.position.x;
-        const fromX=s*(off+1.6);
+        const fromX=s*3.6;
         last.position.set(fromX,barY,0);
-        plateAnims.push({obj:last,fromX,fromY:barY,fromZ:0,toX,toY:barY,toZ:0,start:t0+380,dur:700,back:true});
+        plateAnims.push({obj:last,fromX,fromY:barY,fromZ:0,toX,toY:barY,toZ:0,start:t0+740,dur:700,back:true});
       }
     });
     // center knurl on the bar itself
@@ -314,16 +315,17 @@ function build(){
         const col=collar(lockX); grp.add(col);
         if(doAnim&&made.length){
           const t0=performance.now();
-          const openX=lockX+s*0.35, sideZ=0.4;
+          const beyondX=s*(handleHalf+0.25), sideZ=0.4;
           col.position.set(lockX,0,0);
-          plateAnims.push({obj:col,fromX:lockX,fromY:0,fromZ:0,toX:openX,toY:0,toZ:sideZ,start:t0,dur:300});
-          plateAnims.push({obj:col,fromX:openX,fromY:0,fromZ:sideZ,toX:openX,toY:0,toZ:0,start:t0+980,dur:200});
-          plateAnims.push({obj:col,fromX:openX,fromY:0,fromZ:0,toX:lockX,toY:0,toZ:0,start:t0+1200,dur:280});
+          plateAnims.push({obj:col,fromX:lockX,fromY:0,fromZ:0,toX:beyondX,toY:0,toZ:0,start:t0,dur:350});
+          plateAnims.push({obj:col,fromX:beyondX,fromY:0,fromZ:0,toX:beyondX,toY:0,toZ:sideZ,start:t0+360,dur:240});
+          plateAnims.push({obj:col,fromX:beyondX,fromY:0,fromZ:sideZ,toX:beyondX,toY:0,toZ:0,start:t0+1300,dur:200});
+          plateAnims.push({obj:col,fromX:beyondX,fromY:0,fromZ:0,toX:lockX,toY:0,toZ:0,start:t0+1510,dur:320});
           const last=made[made.length-1];
           const toX=last.position.x;
-          const fromX=s*(off+0.9);
+          const fromX=s*(handleHalf+1.1);
           last.position.set(fromX,0,0);
-          plateAnims.push({obj:last,fromX,fromY:0,fromZ:0,toX,toY:0,toZ:0,start:t0+340,dur:600,back:true});
+          plateAnims.push({obj:last,fromX,fromY:0,fromZ:0,toX,toY:0,toZ:0,start:t0+620,dur:600,back:true});
         }
       });
     });
