@@ -263,7 +263,8 @@ function build(){
       const col=collar(lockX,barY); rig.add(col);
       if(doAnim&&made.length){
         const t0=performance.now();
-        const beyondX=s*2.55, sideZ=0.55;
+        const lastW0=sides[sides.length-1];
+        const beyondX=s*2.55, sideZ=plateRadius(lastW0)+0.115+0.18;
         col.position.set(lockX,barY,0);
         plateAnims.push({obj:col,fromX:lockX,fromY:barY,fromZ:0,toX:beyondX,toY:barY,toZ:0,start:t0,dur:420});
         plateAnims.push({obj:col,fromX:beyondX,fromY:barY,fromZ:0,toX:beyondX,toY:barY,toZ:sideZ,start:t0+430,dur:270});
@@ -315,7 +316,8 @@ function build(){
         const col=collar(lockX); grp.add(col);
         if(doAnim&&made.length){
           const t0=performance.now();
-          const beyondX=s*(handleHalf+0.25), sideZ=0.4;
+          const lastW1=sides[sides.length-1];
+          const beyondX=s*(handleHalf+0.25), sideZ=plateRadius(lastW1)+0.115+0.15;
           col.position.set(lockX,0,0);
           plateAnims.push({obj:col,fromX:lockX,fromY:0,fromZ:0,toX:beyondX,toY:0,toZ:0,start:t0,dur:350});
           plateAnims.push({obj:col,fromX:beyondX,fromY:0,fromZ:0,toX:beyondX,toY:0,toZ:sideZ,start:t0+360,dur:240});
