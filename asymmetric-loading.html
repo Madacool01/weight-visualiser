@@ -1,0 +1,1185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Level Bar — loading plates that don't match</title>
+<link rel="preconnect" href="https://api.fontshare.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://api.fontshare.com/v2/css?f[]=cabinet-grotesk@700,800&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --ink:#040506;
+    --ink-2:#0a0d0b;
+    --panel:#0c100e;
+    --line:rgba(255,255,255,.09);
+    --line-strong:rgba(255,255,255,.18);
+    --text:#eceeea;
+    --muted:#8b948f;
+    --green:#00ff66;
+    --green-ink:#02120a;
+    --amber:#ffb648;
+    --red:#ff6a5c;
+    --bone:#e9ece7;
+    --display:"Cabinet Grotesk","Geist",system-ui,sans-serif;
+    --body:"Geist",system-ui,-apple-system,"Segoe UI",sans-serif;
+    --pad:clamp(88px,10vw,160px);
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;background:var(--ink);color:var(--text);
+    font-family:var(--body);font-weight:400;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  body::after{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:60;opacity:.045;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>");
+    mix-blend-mode:overlay;
+  }
+  .page{overflow-x:hidden;width:100%;max-width:100%}
+  .wrap{max-width:1240px;margin:0 auto;padding:0 24px}
+  a{color:inherit}
+  .mono{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+
+  /* ---------- nav ---------- */
+  nav{
+    position:fixed;top:16px;left:0;right:0;z-index:50;
+    display:flex;justify-content:center;pointer-events:none;
+  }
+  .nav-inner{
+    pointer-events:auto;display:flex;align-items:center;gap:26px;
+    padding:9px 12px 9px 16px;border-radius:999px;
+    border:1px solid var(--line);background:rgba(7,10,8,.66);
+    backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  }
+  .brand{display:flex;align-items:center;gap:9px;font-size:11px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;text-decoration:none}
+  .brand i{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 12px rgba(0,255,102,.8)}
+  .nav-links{display:flex;gap:20px}
+  .nav-links a{font-size:13px;color:var(--muted);text-decoration:none;transition:color .25s}
+  .nav-links a:hover{color:var(--text)}
+  .nav-cta{
+    font-size:12px;font-weight:600;text-decoration:none;padding:9px 16px;border-radius:999px;
+    background:var(--green);color:var(--green-ink);transition:transform .3s ease, box-shadow .3s ease;
+  }
+  .nav-cta:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(0,255,102,.22)}
+  @media(max-width:760px){.nav-links{display:none}}
+
+  /* ---------- hero ---------- */
+  .hero{
+    position:relative;min-height:100svh;display:grid;place-items:center;
+    padding:150px 0 90px;overflow:hidden;isolation:isolate;
+  }
+  .hero::before{
+    content:"";position:absolute;inset:0;z-index:-2;
+    background:
+      radial-gradient(900px 620px at 50% 12%, rgba(0,255,102,.10), transparent 62%),
+      radial-gradient(1200px 700px at 85% 85%, rgba(80,120,110,.10), transparent 60%),
+      radial-gradient(800px 600px at 10% 70%, rgba(255,182,72,.05), transparent 60%),
+      linear-gradient(180deg,#050706 0%,#040506 70%,#040506 100%);
+  }
+  .hero-art{
+    position:absolute;left:50%;bottom:6%;transform:translateX(-50%);
+    width:min(1500px,132vw);z-index:-1;opacity:.5;
+    filter:blur(.3px);
+  }
+  .hero-art svg{width:100%;height:auto;display:block}
+  .hero-content{position:relative;text-align:center;max-width:1180px;width:100%}
+  .eyebrow{
+    display:inline-flex;align-items:center;gap:10px;font-size:11px;letter-spacing:.2em;
+    text-transform:uppercase;color:var(--muted);margin-bottom:30px;
+  }
+  .eyebrow span{height:1px;width:40px;background:var(--line-strong);display:block}
+  h1{
+    font-family:var(--display);font-weight:800;
+    font-size:clamp(3rem,7.2vw,6.2rem);
+    line-height:.92;letter-spacing:-.035em;margin:0;
+  }
+  h1 em{font-style:normal;color:var(--green)}
+  .h-pill{
+    display:inline-block;vertical-align:.06em;margin:0 .1em;
+    width:clamp(78px,9vw,132px);height:clamp(38px,4.2vw,60px);
+    border-radius:999px;overflow:hidden;border:1px solid var(--line-strong);
+    background:#0b0f0d;transform:translateY(-2px);
+  }
+  .h-pill svg{width:100%;height:100%;display:block}
+  .hero-sub{
+    max-width:600px;margin:32px auto 0;color:var(--muted);
+    font-size:clamp(15px,1.5vw,17px);line-height:1.65;font-weight:300;
+  }
+  .hero-sub b{color:var(--text);font-weight:500}
+  .hero-actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:38px}
+  .btn{
+    display:inline-flex;align-items:center;gap:10px;text-decoration:none;
+    padding:15px 26px;border-radius:999px;font-size:14px;font-weight:500;
+    border:1px solid transparent;cursor:pointer;font-family:var(--body);
+    transition:transform .35s cubic-bezier(.2,.7,.2,1), background .3s, border-color .3s;
+  }
+  .btn:hover{transform:translateY(-2px)}
+  .btn-primary{background:var(--green);color:var(--green-ink);font-weight:600}
+  .btn-ghost{border-color:var(--line-strong);color:var(--text);background:rgba(255,255,255,.03)}
+  .btn-ghost:hover{border-color:rgba(255,255,255,.35)}
+
+  /* ---------- sections ---------- */
+  .section{padding:var(--pad) 0;position:relative}
+  .sec-head{display:flex;justify-content:space-between;align-items:flex-end;gap:48px;margin-bottom:54px;flex-wrap:wrap}
+  h2{
+    font-family:var(--display);font-weight:800;margin:0;
+    font-size:clamp(2rem,4.2vw,3.5rem);line-height:1.02;letter-spacing:-.028em;max-width:17ch;
+  }
+  h2 em{font-style:normal;color:var(--green)}
+  .sec-note{max-width:36ch;color:var(--muted);font-size:14px;line-height:1.7;margin:0}
+  .sec-note b{color:var(--text);font-weight:500}
+
+  /* ---------- bento ---------- */
+  .grid{display:grid;grid-template-columns:repeat(12,1fr);grid-auto-flow:dense;gap:14px}
+  .card{
+    position:relative;overflow:hidden;border:1px solid var(--line);border-radius:24px;
+    padding:30px;min-height:330px;display:flex;flex-direction:column;
+    background:linear-gradient(165deg,#0d1210 0%,#080b09 68%);
+    transition:transform .7s cubic-bezier(.2,.7,.2,1), border-color .4s;
+  }
+  .card:hover{transform:translateY(-5px);border-color:rgba(0,255,102,.3)}
+  .card::before{
+    content:"";position:absolute;inset:0;opacity:0;transition:opacity .6s;
+    background:radial-gradient(560px 320px at 80% 0%, rgba(0,255,102,.10), transparent 70%);
+  }
+  .card:hover::before{opacity:1}
+  .c-7{grid-column:span 7}
+  .c-5{grid-column:span 5}
+  @media(max-width:900px){.c-7,.c-5{grid-column:span 12}}
+  .kicker{
+    font-family:var(--display);font-size:12px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--green);opacity:.85;margin-bottom:auto;
+  }
+  .card h3{
+    font-family:var(--display);font-weight:700;font-size:clamp(1.35rem,2.2vw,1.85rem);
+    line-height:1.08;letter-spacing:-.02em;margin:26px 0 0;max-width:20ch;
+  }
+  .card p{color:var(--muted);font-size:14px;line-height:1.7;margin:14px 0 0;max-width:44ch;position:relative;z-index:1}
+  .card p b{color:var(--text);font-weight:500}
+  .card .art{
+    position:absolute;right:-12px;bottom:-14px;height:150px;opacity:.95;
+    transition:transform .9s cubic-bezier(.2,.7,.2,1);
+  }
+  .card:hover .art{transform:translate(-4px,-6px) scale(1.05)}
+  .card .art svg{height:100%;width:auto;display:block}
+  .tiny{display:flex;gap:18px;margin-top:18px;flex-wrap:wrap;font-size:11px;color:var(--muted);letter-spacing:.04em}
+  .tiny i{color:var(--green);font-style:normal}
+
+  /* ---------- marquee ---------- */
+  .marquee{
+    margin:0 0 8px;padding:16px 0;overflow:hidden;
+    border-top:1px solid var(--line);border-bottom:1px solid var(--line);
+    background:#080b09;transform:rotate(-1.1deg) scale(1.03);
+  }
+  .marquee-track{display:flex;width:max-content;animation:slide 42s linear infinite}
+  .marquee span{
+    font-family:var(--display);font-weight:700;font-size:clamp(18px,2vw,26px);
+    letter-spacing:.08em;text-transform:uppercase;color:rgba(236,238,234,.4);
+    padding-right:26px;white-space:nowrap;
+  }
+  .marquee span b{color:var(--green);font-weight:700}
+  @keyframes slide{to{transform:translateX(-50%)}}
+
+  /* ---------- torque stack ---------- */
+  .torque{display:grid;grid-template-columns:.85fr 1.15fr;gap:clamp(32px,5vw,72px);align-items:start}
+  @media(max-width:900px){.torque{grid-template-columns:1fr}}
+  .torque-left{position:sticky;top:120px}
+  .torque-left h2{margin-bottom:22px}
+  .torque-left p{color:var(--muted);font-size:14px;line-height:1.75;max-width:34ch;margin:0}
+  .torque-left p b{color:var(--text);font-weight:500}
+  .formula{
+    margin-top:28px;font-family:var(--display);font-size:clamp(1.1rem,1.8vw,1.5rem);
+    letter-spacing:.02em;color:var(--green);padding:16px 18px;border:1px solid rgba(0,255,102,.22);
+    border-radius:14px;background:rgba(0,255,102,.04);display:inline-block;
+  }
+  .stack{display:flex;flex-direction:column;gap:16px;padding-bottom:8px}
+  .stack-item{
+    position:sticky;top:120px;border:1px solid var(--line);border-radius:24px;
+    background:linear-gradient(170deg,#101614 0%,#080b09 80%);
+    padding:28px 30px;box-shadow:0 -20px 60px rgba(0,0,0,.55);
+  }
+  .stack-item:nth-child(2){top:136px}
+  .stack-item:nth-child(3){top:152px}
+  .sc-top{display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap}
+  .sc-case{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+  .sc-shift{font-family:var(--display);font-weight:800;font-size:clamp(2rem,3.6vw,2.9rem);letter-spacing:-.03em;line-height:1}
+  .sc-shift small{font-size:.34em;letter-spacing:.02em;color:var(--muted);font-weight:500;margin-left:6px}
+  .sc-body{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:22px}
+  @media(max-width:520px){.sc-body{grid-template-columns:1fr 1fr}}
+  .sc-cell{border-top:1px solid var(--line);padding-top:12px}
+  .sc-cell span{display:block;font-size:10px;letter-spacing:.13em;text-transform:uppercase;color:var(--muted);margin-bottom:7px}
+  .sc-cell strong{font-family:var(--display);font-size:17px;font-weight:700;letter-spacing:-.01em}
+  .sc-verdict{margin-top:20px;font-size:13px;line-height:1.6;color:var(--muted)}
+  .sc-verdict b{color:var(--text);font-weight:500}
+
+  /* ---------- loader ---------- */
+  .loader-grid{display:grid;grid-template-columns:minmax(0,370px) minmax(0,1fr);gap:18px;align-items:start}
+  @media(max-width:980px){.loader-grid{grid-template-columns:1fr}}
+  .panel{
+    border:1px solid var(--line);border-radius:24px;padding:22px;
+    background:linear-gradient(180deg,#0d1210,#080b09);
+  }
+  .row{display:flex;gap:8px;flex-wrap:wrap}
+  .seg{display:flex;gap:4px;padding:4px;border-radius:14px;background:#070a08;border:1px solid var(--line);flex:1}
+  .seg button{
+    flex:1;border:0;border-radius:10px;background:transparent;color:var(--muted);
+    font-family:var(--body);font-size:12px;font-weight:600;padding:10px 8px;cursor:pointer;
+    letter-spacing:.03em;transition:background .2s,color .2s;
+  }
+  .seg button.active{background:var(--bone);color:#111}
+  #sideSeg button.active[data-side="right"]{background:var(--green);color:var(--green-ink)}
+  #sideSeg button.active[data-side="left"]{background:var(--bone);color:#111}
+  .field{display:block;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:18px 0 7px}
+  .field:first-child{margin-top:0}
+  .input{
+    width:100%;background:#070a08;border:1px solid var(--line);color:var(--text);
+    border-radius:11px;padding:11px 12px;font-family:var(--body);font-size:14px;outline:none;
+    transition:border-color .25s;
+  }
+  .input:focus{border-color:rgba(0,255,102,.5)}
+  .plate-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+  .plate-key{
+    position:relative;border:1px solid var(--line);border-radius:12px;background:#0e1311;
+    color:var(--text);padding:9px 4px 7px;cursor:pointer;font-family:var(--body);
+    font-weight:600;font-size:13px;text-align:center;transition:border-color .2s, background .2s, transform .2s;
+  }
+  .plate-key small{display:block;font-size:9.5px;color:var(--muted);font-weight:500;margin-top:2px;letter-spacing:.03em}
+  .plate-key:hover:not(:disabled){border-color:rgba(0,255,102,.55);transform:translateY(-1px)}
+  .plate-key:disabled{opacity:.22;cursor:not-allowed}
+  .trays{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  .tray{border:1px dashed rgba(255,255,255,.14);border-radius:14px;padding:10px;min-height:96px}
+  .tray-head{display:flex;justify-content:space-between;font-size:10px;letter-spacing:.13em;text-transform:uppercase;color:var(--muted);margin-bottom:9px}
+  .tray-head b{color:var(--text);letter-spacing:0;font-size:12px}
+  .tray-body{display:flex;flex-wrap:wrap;gap:5px;align-content:flex-start}
+  .chip{
+    display:inline-flex;align-items:center;gap:5px;border-radius:7px;padding:5px 7px;
+    font-size:11px;font-weight:600;cursor:pointer;border:1px solid transparent;font-family:var(--body);
+    transition:opacity .2s;
+  }
+  .chip:hover{opacity:.6}
+  .tray.left .chip{background:var(--bone);color:#10130f}
+  .tray.right .chip{background:var(--green);color:var(--green-ink)}
+  .tray .empty{color:#4d5652;font-size:11px;letter-spacing:.04em}
+  .actions{display:flex;gap:8px;margin-top:16px}
+  .mini{
+    flex:1;border-radius:11px;border:1px solid var(--line);background:#0b0f0d;color:var(--text);
+    padding:11px;font-family:var(--body);font-size:12px;font-weight:600;cursor:pointer;transition:border-color .2s,color .2s;
+  }
+  .mini:hover{border-color:var(--line-strong)}
+  .mini.green{border-color:rgba(0,255,102,.4);color:var(--green)}
+  .mini:disabled{opacity:.35;cursor:not-allowed}
+  .inv-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+  .inv-cell{display:flex;flex-direction:column;gap:2px}
+  .inv-cell span{font-size:9.5px;color:var(--muted);letter-spacing:.02em}
+  .inv-cell input{
+    width:100%;background:#070a08;border:1px solid var(--line);color:var(--text);
+    border-radius:8px;padding:6px 4px;font-size:12px;text-align:center;font-family:var(--body);outline:none;
+  }
+
+  .stage{padding:22px;border:1px solid var(--line);border-radius:24px;background:radial-gradient(700px 380px at 60% 20%,#121917 0%,#070a08 70%)}
+  .stage-top{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:flex-start}
+  .total-display{font-family:var(--display);font-weight:800;font-size:clamp(2.4rem,5vw,3.6rem);letter-spacing:-.035em;line-height:1}
+  .total-display small{font-size:.32em;font-weight:500;color:var(--muted);letter-spacing:.02em;margin-left:8px}
+  .total-cap{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+  .side-read{display:flex;gap:14px;font-size:12px;color:var(--muted);text-align:right;flex-wrap:wrap;justify-content:flex-end}
+  .side-read div{min-width:74px}
+  .side-read b{display:block;font-family:var(--display);font-size:18px;color:var(--text);font-weight:700;letter-spacing:-.01em}
+  .side-read .l b{color:var(--bone)}
+  .side-read .r b{color:var(--green)}
+  #stage-svg{width:100%;height:auto;display:block;margin:10px 0 4px;overflow:visible}
+  .torque-meter{margin-top:8px}
+  .tm-head{display:flex;justify-content:space-between;font-size:10px;letter-spacing:.13em;text-transform:uppercase;color:var(--muted);margin-bottom:7px}
+  .tm-track{position:relative;height:8px;border-radius:99px;background:#0b100e;border:1px solid var(--line);overflow:hidden}
+  .tm-zero{position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:rgba(255,255,255,.3)}
+  .tm-fill{position:absolute;top:0;bottom:0;background:var(--green);border-radius:99px;transition:left .45s cubic-bezier(.2,.7,.2,1), width .45s cubic-bezier(.2,.7,.2,1), background .3s}
+  .readouts{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:16px}
+  @media(max-width:600px){.readouts{grid-template-columns:1fr 1fr}}
+  .readout{border-top:1px solid var(--line);padding-top:11px}
+  .readout span{display:block;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+  .readout strong{font-family:var(--display);font-size:clamp(15px,1.8vw,19px);font-weight:700;letter-spacing:-.01em}
+  .readout em{display:block;font-style:normal;font-size:11px;color:#66706b;margin-top:4px;line-height:1.4}
+  .verdict{
+    margin-top:18px;border-radius:16px;padding:15px 17px;font-size:13.5px;line-height:1.55;
+    border:1px solid rgba(0,255,102,.26);background:rgba(0,255,102,.06);color:#d8ffe7;
+  }
+  .verdict.warn{border-color:rgba(255,182,72,.32);background:rgba(255,182,72,.07);color:#ffe7c2}
+  .verdict.bad{border-color:rgba(255,106,92,.34);background:rgba(255,106,92,.07);color:#ffd9d4}
+  .verdict b{font-weight:600}
+  .verdict span{display:block;margin-top:5px;color:var(--muted);font-size:12px}
+
+  /* ---------- footer ---------- */
+  footer{padding:var(--pad) 0 46px;border-top:1px solid var(--line);background:linear-gradient(180deg,#050807,#040506)}
+  .foot-cta{font-family:var(--display);font-weight:800;letter-spacing:-.035em;line-height:.98;font-size:clamp(2.4rem,6.4vw,5rem);max-width:20ch;margin:0 0 40px}
+  .foot-cta em{font-style:normal;color:var(--green)}
+  .foot-links{display:flex;gap:26px;flex-wrap:wrap;padding-top:26px;border-top:1px solid var(--line)}
+  .foot-links a{color:var(--muted);text-decoration:none;font-size:13px;transition:color .25s}
+  .foot-links a:hover{color:var(--text)}
+  .safety{margin-top:34px;font-size:12px;line-height:1.75;color:#5f6863;max-width:70ch}
+  .safety b{color:#8b948f;font-weight:500}
+
+  .reveal{opacity:1}
+  @media(prefers-reduced-motion:reduce){
+    .marquee-track{animation:none}
+    *{scroll-behavior:auto}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+<nav>
+  <div class="nav-inner">
+    <a class="brand" href="#top"><i></i>Make it official</a>
+    <div class="nav-links">
+      <a href="#methods">Methods</a>
+      <a href="#torque">The physics</a>
+      <a href="#loader">The loader</a>
+    </div>
+    <a class="nav-cta" href="#loader">Plan a load</a>
+  </div>
+</nav>
+
+<main id="top">
+
+  <header class="hero">
+    <div class="hero-art" aria-hidden="true">
+      <svg viewBox="0 0 1500 420">
+        <defs>
+          <linearGradient id="barGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#c9d2cd"/><stop offset=".5" stop-color="#6f7a75"/><stop offset="1" stop-color="#2b322f"/>
+          </linearGradient>
+          <linearGradient id="plateGrad" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#1b211e"/><stop offset=".5" stop-color="#0b0f0d"/><stop offset="1" stop-color="#171d1a"/>
+          </linearGradient>
+          <radialGradient id="glowGrad" cx=".5" cy=".5" r=".5">
+            <stop offset="0" stop-color="#00ff66" stop-opacity=".22"/><stop offset="1" stop-color="#00ff66" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <ellipse cx="750" cy="220" rx="620" ry="150" fill="url(#glowGrad)"/>
+        <rect x="120" y="206" width="1260" height="10" rx="5" fill="url(#barGrad)"/>
+        <g fill="url(#plateGrad)" stroke="#2b322f">
+          <rect x="330" y="88" width="46" height="246" rx="10"/>
+          <rect x="288" y="118" width="34" height="186" rx="8"/>
+          <rect x="252" y="144" width="26" height="134" rx="7"/>
+          <rect x="1124" y="88" width="46" height="246" rx="10"/>
+          <rect x="1178" y="128" width="30" height="166" rx="8"/>
+        </g>
+        <g fill="#00ff66" opacity=".9">
+          <rect x="336" y="100" width="4" height="222" rx="2"/>
+          <rect x="1130" y="100" width="4" height="222" rx="2"/>
+        </g>
+        <g stroke="#6f7a75" stroke-width="1" opacity=".35">
+          <line x1="750" y1="60" x2="750" y2="360" stroke-dasharray="4 10"/>
+        </g>
+      </svg>
+    </div>
+
+    <div class="hero-content">
+      <div class="eyebrow"><span></span>Plate loading, solved properly<span></span></div>
+      <h1>
+        Unequal plates,<br />
+        <em>level</em> bar<span class="h-pill" aria-hidden="true">
+          <svg viewBox="0 0 132 60" preserveAspectRatio="xMidYMid slice">
+            <rect width="132" height="60" fill="#0b0f0d"/>
+            <rect x="0" y="27" width="132" height="5" rx="2.5" fill="#8d968f"/>
+            <rect x="30" y="9" width="11" height="41" rx="3" fill="#e9ece7"/>
+            <rect x="44" y="17" width="7" height="25" rx="2" fill="#bfc6c0"/>
+            <rect x="88" y="17" width="7" height="25" rx="2" fill="#00ff66"/>
+            <rect x="97" y="9" width="11" height="41" rx="3" fill="#00ff66"/>
+          </svg>
+        </span>.
+      </h1>
+      <p class="hero-sub">
+        A barbell does not care that the plates match. It cares where the mass sits.
+        <b>Load each side independently</b>, read the real centre of mass, and let the bar tell you how far to move your hands.
+      </p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#loader">Open the loader</a>
+        <a class="btn btn-ghost" href="#methods">Four ways to load uneven</a>
+      </div>
+    </div>
+  </header>
+
+  <section class="section" id="methods">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <h2>Four ways to make odd numbers <em>work</em>.</h2>
+        <p class="sec-note">
+          Ranked by how little equipment they need. The first two cost nothing and cover
+          almost every warm-up set. <b>The last one is the one you will actually use</b> when the gap is one kilo.
+        </p>
+      </div>
+
+      <div class="grid">
+        <article class="card c-7 reveal">
+          <div class="kicker">x = Σmd ⁄ Σm</div>
+          <h3>Hold the balance point, not the middle of the bar</h3>
+          <p>
+            The bar hangs level when your grip sits under its combined centre of mass. Add 2.5 kg to one side of a
+            20 kg bar and that point moves roughly <b>3 cm</b>. Move both hands by that amount and nothing feels different.
+            Past about 15 cm you are no longer lifting a barbell, you are lifting a lever with a counterweight.
+          </p>
+          <div class="tiny"><span><i>Cost</i> nothing</span><span><i>Use for</i> rows, carries, curls, dumbbells</span></div>
+          <div class="art" aria-hidden="true">
+            <svg viewBox="0 0 220 150">
+              <line x1="10" y1="96" x2="210" y2="96" stroke="#67716c" stroke-width="4"/>
+              <rect x="24" y="62" width="14" height="68" rx="4" fill="#e9ece7"/>
+              <rect x="42" y="74" width="9" height="44" rx="3" fill="#9aa39d"/>
+              <rect x="165" y="62" width="14" height="68" rx="4" fill="#00ff66"/>
+              <line x1="88" y1="96" x2="88" y2="140" stroke="#ffb648" stroke-width="2" stroke-dasharray="3 5"/>
+              <line x1="126" y1="96" x2="126" y2="140" stroke="#ffb648" stroke-width="2" stroke-dasharray="3 5"/>
+              <path d="M88 132h38" stroke="#ffb648" stroke-width="2"/>
+              <text x="107" y="124" fill="#ffb648" font-family="monospace" font-size="11" text-anchor="middle">shift</text>
+            </svg>
+          </div>
+        </article>
+
+        <article class="card c-5 reveal">
+          <div class="kicker">m · d = Δ · d₀</div>
+          <h3>Pay with distance, not mass</h3>
+          <p>
+            Torque is mass times arm. One kilo hung a metre out cancels four kilos sitting at 25 cm.
+            A strap, a carabiner and your smallest plate turn an unused 1 kg into a real counterweight.
+          </p>
+          <div class="tiny"><span><i>Use for</i> static pulls only</span></div>
+          <div class="art" aria-hidden="true">
+            <svg viewBox="0 0 190 150">
+              <line x1="6" y1="60" x2="180" y2="60" stroke="#67716c" stroke-width="4"/>
+              <rect x="150" y="34" width="12" height="52" rx="4" fill="#00ff66"/>
+              <path d="M40 60v26" stroke="#8b948f" stroke-width="2"/>
+              <circle cx="40" cy="92" r="7" fill="none" stroke="#ffb648" stroke-width="2.5"/>
+              <rect x="34" y="100" width="12" height="30" rx="3" fill="#e9ece7"/>
+              <text x="58" y="118" fill="#8b948f" font-family="monospace" font-size="10">1 kg</text>
+              <text x="96" y="52" fill="#00ff66" font-family="monospace" font-size="10">1.0 m</text>
+            </svg>
+          </div>
+        </article>
+
+        <article class="card c-5 reveal">
+          <div class="kicker">d ↑ → m · d ↑</div>
+          <h3>Extend the light sleeve</h3>
+          <p>
+            A loading pin or a pinned sleeve extension pushes the light-side plates 10–15 cm outboard.
+            Same plates, same total weight, a third more torque on that side — the cheapest way to make
+            2.5 kg behave like 4.
+          </p>
+          <div class="tiny"><span><i>Only if</i> it is pinned and clamped</span></div>
+          <div class="art" aria-hidden="true">
+            <svg viewBox="0 0 200 150">
+              <line x1="10" y1="70" x2="190" y2="70" stroke="#67716c" stroke-width="4"/>
+              <rect x="22" y="46" width="13" height="48" rx="4" fill="#e9ece7"/>
+              <rect x="152" y="46" width="13" height="48" rx="4" fill="#00ff66"/>
+              <rect x="112" y="64" width="60" height="12" rx="6" fill="none" stroke="#ffb648" stroke-width="2" stroke-dasharray="4 4"/>
+              <text x="142" y="100" fill="#ffb648" font-family="monospace" font-size="10" text-anchor="middle">+12 cm</text>
+            </svg>
+          </div>
+        </article>
+
+        <article class="card c-7 reveal">
+          <div class="kicker">close the last kilo</div>
+          <h3>Micro-ballast is not cheating, it is calibration</h3>
+          <p>
+            The last half kilo is rarely worth a plate change. A litre of water is a kilo. Two magnets are
+            half a kilo. A shot bag on the collar, a chain link, a pair of ankle weights wrapped at the sleeve —
+            all of them sit close to the centre, which is exactly where added mass disturbs the balance least.
+          </p>
+          <div class="tiny">
+            <span><i>1.0 L bottle</i> 1.0 kg</span>
+            <span><i>magnet pair</i> 0.5 kg</span>
+            <span><i>shot bag</i> 2.0 kg</span>
+            <span><i>chain link</i> 0.3 kg</span>
+          </div>
+          <div class="art" aria-hidden="true">
+            <svg viewBox="0 0 230 150">
+              <rect x="30" y="42" width="24" height="72" rx="10" fill="#e9ece7"/>
+              <rect x="58" y="52" width="16" height="52" rx="6" fill="#9aa39d"/>
+              <rect x="80" y="58" width="12" height="40" rx="4" fill="#5d665f"/>
+              <circle cx="140" cy="78" r="22" fill="none" stroke="#00ff66" stroke-width="2"/>
+              <circle cx="170" cy="78" r="16" fill="none" stroke="#00ff66" stroke-width="2" opacity=".7"/>
+              <circle cx="196" cy="78" r="11" fill="none" stroke="#00ff66" stroke-width="2" opacity=".4"/>
+            </svg>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <div class="marquee" aria-hidden="true">
+    <div class="marquee-track">
+      <span>Torque, not symmetry <b>/</b> mass × arm <b>/</b> shift the grip <b>/</b> hang the difference <b>/</b> extend the light side <b>/</b> clamp everything <b>/</b></span>
+      <span>Torque, not symmetry <b>/</b> mass × arm <b>/</b> shift the grip <b>/</b> hang the difference <b>/</b> extend the light side <b>/</b> clamp everything <b>/</b></span>
+    </div>
+  </div>
+
+  <section class="section" id="torque">
+    <div class="wrap torque">
+      <div class="torque-left reveal">
+        <h2>Two kilos is three centimetres. Twelve is a <em>different lift</em>.</h2>
+        <p>
+          These are not opinions, they are the numbers for a 20 kg bar with one plate per side.
+          The centre of mass is the only thing the bar is negotiating with — <b>everything else is grip</b>.
+        </p>
+        <div class="formula">x<sub>com</sub> = (m<sub>r</sub>d<sub>r</sub> − m<sub>l</sub>d<sub>l</sub>) ⁄ (m<sub>bar</sub> + m<sub>l</sub> + m<sub>r</sub>)</div>
+      </div>
+
+      <div class="stack">
+        <article class="stack-item" data-bar="20" data-left="10" data-right="12.5">
+          <div class="sc-top">
+            <div class="sc-shift"><span class="js-shift">0</span><small>cm off centre</small></div>
+            <div class="sc-case">10 kg left · 12.5 kg right</div>
+          </div>
+          <div class="sc-body">
+            <div class="sc-cell"><span>Imbalance</span><strong class="js-imbal">2.5 kg</strong></div>
+            <div class="sc-cell"><span>Counterweight at 1 m</span><strong class="js-cw">0 kg</strong></div>
+            <div class="sc-cell"><span>Verdict</span><strong class="js-tag">Fine</strong></div>
+          </div>
+          <p class="sc-verdict js-note"></p>
+        </article>
+
+        <article class="stack-item" data-bar="20" data-left="15" data-right="20">
+          <div class="sc-top">
+            <div class="sc-shift"><span class="js-shift">0</span><small>cm off centre</small></div>
+            <div class="sc-case">15 kg left · 20 kg right</div>
+          </div>
+          <div class="sc-body">
+            <div class="sc-cell"><span>Imbalance</span><strong class="js-imbal">5 kg</strong></div>
+            <div class="sc-cell"><span>Counterweight at 1 m</span><strong class="js-cw">0 kg</strong></div>
+            <div class="sc-cell"><span>Verdict</span><strong class="js-tag">Careful</strong></div>
+          </div>
+          <p class="sc-verdict js-note"></p>
+        </article>
+
+        <article class="stack-item" data-bar="20" data-left="10" data-right="22.5">
+          <div class="sc-top">
+            <div class="sc-shift"><span class="js-shift">0</span><small>cm off centre</small></div>
+            <div class="sc-case">10 kg left · 22.5 kg right</div>
+          </div>
+          <div class="sc-body">
+            <div class="sc-cell"><span>Imbalance</span><strong class="js-imbal">12.5 kg</strong></div>
+            <div class="sc-cell"><span>Counterweight at 1 m</span><strong class="js-cw">0 kg</strong></div>
+            <div class="sc-cell"><span>Verdict</span><strong class="js-tag">No</strong></div>
+          </div>
+          <p class="sc-verdict js-note"></p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="loader">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <h2>Load any two numbers. Read the <em>real</em> bar.</h2>
+        <p class="sec-note">
+          Tap a plate, then tap a side. The bar diagram, the balance point and the corrections all update from
+          the same geometry a real bar has: <b>plates start 44 cm from centre and stack outward</b>.
+        </p>
+      </div>
+
+      <div class="loader-grid">
+        <div class="panel reveal">
+          <span class="field">Add plates to</span>
+          <div class="seg" id="sideSeg">
+            <button data-side="left" class="active">Left side</button>
+            <button data-side="right">Right side</button>
+          </div>
+
+          <span class="field">Plate library</span>
+          <div class="plate-grid" id="plateGrid"></div>
+
+          <div class="trays">
+            <div class="tray left" id="trayLeft">
+              <div class="tray-head"><span>Left</span><b class="js-lsum">0 kg</b></div>
+              <div class="tray-body" id="trayLeftBody"><span class="empty">empty</span></div>
+            </div>
+            <div class="tray right" id="trayRight">
+              <div class="tray-head"><span>Right</span><b class="js-rsum">0 kg</b></div>
+              <div class="tray-body" id="trayRightBody"><span class="empty">empty</span></div>
+            </div>
+          </div>
+
+          <span class="field">Bar weight (kg)</span>
+          <input class="input mono" id="barInput" type="number" step="0.5" min="0" value="20" />
+
+          <span class="field">Target total (kg)</span>
+          <div class="row">
+            <input class="input mono" id="targetInput" type="number" step="0.5" min="0" placeholder="e.g. 72.5" style="flex:1;min-width:110px" />
+            <button class="mini green" id="planBtn" style="flex:0 0 auto;padding:11px 16px">Find a plan</button>
+          </div>
+          <div class="actions">
+            <button class="mini" id="resetBtn">Clear both sides</button>
+            <button class="mini" id="swapBtn">Swap sides</button>
+          </div>
+
+          <span class="field">What you own</span>
+          <div class="inv-grid" id="invGrid"></div>
+        </div>
+
+        <div class="stage reveal">
+          <div class="stage-top">
+            <div>
+              <div class="total-cap">Loaded total</div>
+              <div class="total-display"><span id="totalVal">0</span><small>kg</small></div>
+            </div>
+            <div class="side-read">
+              <div class="l"><span>Left</span><b id="leftVal">0</b></div>
+              <div class="r"><span>Right</span><b id="rightVal">0</b></div>
+            </div>
+          </div>
+
+          <svg id="stage-svg" viewBox="0 0 1040 250" role="img" aria-label="Side view of the loaded bar"></svg>
+
+          <div class="torque-meter">
+            <div class="tm-head"><span>Centre of mass offset</span><span id="shiftLabel">0.0 cm</span></div>
+            <div class="tm-track"><div class="tm-zero"></div><div class="tm-fill" id="tmFill" style="left:50%;width:0"></div></div>
+          </div>
+
+          <div class="readouts">
+            <div class="readout">
+              <span>Grip shift</span>
+              <strong id="gripVal">0 cm</strong>
+              <em id="gripHint">Hold the middle</em>
+            </div>
+            <div class="readout">
+              <span>Counterweight at 1 m</span>
+              <strong id="cwVal">0 kg</strong>
+              <em>Hung on the light sleeve</em>
+            </div>
+            <div class="readout">
+              <span>Slide light side out</span>
+              <strong id="slideVal">0 cm</strong>
+              <em>Needs a clamped extension</em>
+            </div>
+          </div>
+
+          <div class="verdict" id="verdict"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p class="foot-cta">Load the moment. <em>Log the number.</em></p>
+    <div class="foot-links">
+      <a href="weight-visualizer.html">Plate visualizer</a>
+      <a href="#loader">Back to the loader</a>
+      <a href="#methods">Methods</a>
+      <a href="#top">Top</a>
+    </div>
+    <p class="safety">
+      <b>Safety, stated plainly.</b> Asymmetric loading is a tool, not a trick to force on every lift. Keep the offset
+      small on anything that is racked or caught: squats, bench, cleans, snatches and jerks load the spine and the
+      joints unevenly and a swinging counterweight is unpredictable. Use collars on both sides every time, never let a
+      plate ride on an unclamped extension, and treat a hang point beyond the sleeve as a static-loading device only.
+      If a plan needs more than about 15 cm of grip shift, the honest answer is a different load.
+    </p>
+  </div>
+</footer>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  /* BALANCE-MATH-START */
+  function plateThickness(w) { return 0.022 + 0.0035 * w; }
+
+  function plateRadius(w) {
+    if (w >= 10) return 0.225;
+    if (w >= 5) return 0.215;
+    if (w >= 2) return 0.16;
+    if (w >= 1) return 0.125;
+    return 0.10;
+  }
+
+  function sideGeometry(list) {
+    var plates = [];
+    var cursor = 0.44;
+    var moment = 0;
+    var mass = 0;
+    list.slice().sort(function (a, b) { return b - a; }).forEach(function (w) {
+      var t = plateThickness(w);
+      var centre = cursor + t / 2;
+      plates.push({ w: w, t: t, centre: centre, r: plateRadius(w) });
+      moment += w * centre;
+      mass += w;
+      cursor += t + 0.004;
+    });
+    return { plates: plates, moment: moment, mass: mass };
+  }
+
+  function analyse(bar, left, right) {
+    var L = sideGeometry(left);
+    var R = sideGeometry(right);
+    var totalMass = bar + L.mass + R.mass;
+    var torque = R.moment - L.moment;
+    var shift = totalMass > 0 ? torque / totalMass : 0;
+    var lightSide = torque > 0 ? "left" : torque < 0 ? "right" : null;
+    var lightMass = torque > 0 ? L.mass : R.mass;
+    return {
+      bar: bar,
+      left: L.plates,
+      right: R.plates,
+      L: L,
+      R: R,
+      totalMass: totalMass,
+      torque: torque,
+      shift: shift,
+      heavy: torque > 0 ? "right" : torque < 0 ? "left" : null,
+      lightSide: lightSide,
+      imbalance: Math.abs(L.mass - R.mass),
+      counterweightAt1m: Math.abs(torque),
+      slideOut: lightMass > 0 ? Math.abs(torque) / lightMass : Infinity
+    };
+  }
+
+  function verdictFor(res) {
+    var cm = Math.abs(res.shift) * 100;
+    if (!res.heavy) return { level: "ok", text: "Balanced. The centre of mass sits on the bar centre." };
+    var side = res.heavy;
+    if (cm < 3) return {
+      level: "ok",
+      text: "Centred within " + cm.toFixed(1) + " cm. Load it and lift; nobody will notice."
+    };
+    if (cm < 10) return {
+      level: "ok",
+      text: "Shift both hands <b>" + cm.toFixed(1) + " cm toward the " + side + "</b> and the bar hangs level. Keep the hands level with each other, not staggered."
+    };
+    if (cm < 18) return {
+      level: "warn",
+      text: "The balance point is <b>" + cm.toFixed(1) + " cm off centre</b>. Fine for rows, carries, dumbbell and single-arm work. Keep it out of the rack, and do not squat it."
+    };
+    return {
+      level: "bad",
+      text: "This is a lever, not a barbell: <b>" + cm.toFixed(0) + " cm</b> off centre. Re-plan the load, or accept it only on something you never catch or rack."
+    };
+  }
+
+  /*
+   * Plan a target total: build every reachable single-side load, bucket by sum,
+   * then pair a left load with a right load so the totals add up and the two
+   * moments are as close as the inventory allows. Exact totals win; near misses
+   * within 0.26 kg are accepted. Falls back to a greedy split on huge inventories.
+   */
+  var DENOM_LIST = [25, 20, 15, 10, 5, 2.5, 2, 1.25, 1, 0.5];
+
+  function comboSpace(inventory) {
+    var size = 1;
+    DENOM_LIST.forEach(function (w) { size *= ((inventory[w] || 0) + 1); });
+    return size;
+  }
+
+  function sideCombos(inventory) {
+    var out = [{ plates: [], sum: 0 }];
+    DENOM_LIST.forEach(function (w) {
+      var c = inventory[w] || 0;
+      if (!c) return;
+      var grown = [];
+      out.forEach(function (base) {
+        for (var k = 1; k <= c; k++) {
+          grown.push({ plates: base.plates.concat([w]), sum: base.sum + w * k });
+        }
+      });
+      out = out.concat(grown);
+    });
+    return out;
+  }
+
+  function keyFor(sum) { return (Math.round(sum * 100) / 100).toFixed(2); }
+
+  function solvePlan(targetPlates, inventory) {
+    if (targetPlates <= 0) return null;
+
+    if (comboSpace(inventory) > 220000) {
+      /* Greedy: fill the light side to half the target, then the other side. */
+      var pool = [];
+      DENOM_LIST.forEach(function (w) {
+        for (var i = 0; i < (inventory[w] || 0); i++) pool.push(w);
+      });
+      pool.sort(function (a, b) { return b - a; });
+      var left = [], right = [], lSum = 0, rSum = 0;
+      pool.forEach(function (w) {
+        if (lSum <= rSum && lSum + w <= targetPlates) { left.push(w); lSum += w; }
+        else if (rSum + w <= targetPlates) { right.push(w); rSum += w; }
+      });
+      if (!left.length && !right.length) return null;
+      return { left: left, right: right, total: lSum + rSum, torque: Math.abs(analyse(0, left, right).torque) };
+    }
+
+    var buckets = {};
+    var sums = [];
+    sideCombos(inventory).forEach(function (c) {
+      var k = keyFor(c.sum);
+      if (!buckets[k]) { buckets[k] = []; sums.push(c.sum); }
+      if (buckets[k].length < 26) buckets[k].push(c.plates);
+    });
+    sums.sort(function (a, b) { return a - b; });
+
+    var half = targetPlates / 2;
+    var order = sums.slice().sort(function (a, b) {
+      return Math.abs(a - half) - Math.abs(b - half);
+    });
+
+    var best = null;
+    var scanned = 0;
+    for (var i = 0; i < order.length; i++) {
+      var s = order[i];
+      if (s > targetPlates + 0.26) continue;
+      var need = targetPlates - s;
+      var lo = 0, hi = sums.length - 1, at = -1;
+      while (lo <= hi) {
+        var mid = (lo + hi) >> 1;
+        if (sums[mid] >= need - 0.26) { at = mid; hi = mid - 1; } else { lo = mid + 1; }
+      }
+      if (at < 0) continue;
+      var matches = [];
+      for (var q = at; q < sums.length && sums[q] <= need + 0.26; q++) matches.push(sums[q]);
+      if (!matches.length) continue;
+      scanned++;
+      var leftSet = buckets[keyFor(s)];
+      for (var a = 0; a < leftSet.length; a++) {
+        var Lp = leftSet[a];
+        for (var m2 = 0; m2 < matches.length; m2++) {
+          var rightSet = buckets[keyFor(matches[m2])];
+          for (var b = 0; b < rightSet.length; b++) {
+            var Rp = rightSet[b];
+            var merged = {};
+            Lp.concat(Rp).forEach(function (w) { merged[w] = (merged[w] || 0) + 1; });
+            var ok = true;
+            for (var w2 in merged) { if (merged[w2] > (inventory[w2] || 0)) { ok = false; break; } }
+            if (!ok) continue;
+            var res = analyse(0, Lp, Rp);
+            var score = [Math.abs(res.totalMass - targetPlates), Math.abs(res.torque), Lp.length + Rp.length];
+            if (!best || score[0] < best.score[0] - 1e-9 ||
+                (Math.abs(score[0] - best.score[0]) < 1e-9 && score[1] < best.score[1] - 1e-9) ||
+                (Math.abs(score[0] - best.score[0]) < 1e-9 && Math.abs(score[1] - best.score[1]) < 1e-9 && score[2] < best.score[2])) {
+              best = { left: Lp.slice(), right: Rp.slice(), total: res.totalMass, torque: Math.abs(res.torque), score: score };
+            }
+          }
+        }
+      }
+      if (best && scanned > 30) break;
+    }
+
+    return best;
+  }
+  /* BALANCE-MATH-END */
+
+  var DENOMS = [25, 20, 15, 10, 5, 2.5, 2, 1.25, 1, 0.5];
+  var DEFAULT_INV = { 25: 1, 20: 1, 15: 1, 10: 2, 5: 2, "2.5": 2, 2: 1, "1.25": 2, 1: 2, "0.5": 2 };
+
+  var state = {
+    bar: 20,
+    side: "left",
+    inventory: Object.assign({}, DEFAULT_INV),
+    left: [10],
+    right: [12.5]
+  };
+
+  function fmt(n, dp) {
+    var v = Math.round(n * 100) / 100;
+    if (dp !== undefined) v = Math.round(n * Math.pow(10, dp)) / Math.pow(10, dp);
+    return String(v);
+  }
+  function countOf(arr, w) { return arr.filter(function (x) { return x === w; }).length; }
+  function remaining(w) {
+    return Math.max(0, (state.inventory[w] || 0) - countOf(state.left, w) - countOf(state.right, w));
+  }
+  function sum(arr) { return arr.reduce(function (a, b) { return a + b; }, 0); }
+
+  var el = {
+    grid: document.getElementById("plateGrid"),
+    trayL: document.getElementById("trayLeftBody"),
+    trayR: document.getElementById("trayRightBody"),
+    inv: document.getElementById("invGrid"),
+    bar: document.getElementById("barInput"),
+    target: document.getElementById("targetInput"),
+    svg: document.getElementById("stage-svg"),
+    total: document.getElementById("totalVal"),
+    leftV: document.getElementById("leftVal"),
+    rightV: document.getElementById("rightVal"),
+    shiftLbl: document.getElementById("shiftLabel"),
+    tmFill: document.getElementById("tmFill"),
+    grip: document.getElementById("gripVal"),
+    gripHint: document.getElementById("gripHint"),
+    cw: document.getElementById("cwVal"),
+    slide: document.getElementById("slideVal"),
+    verdict: document.getElementById("verdict")
+  };
+
+  /* ---------- diagram ---------- */
+  function buildDiagram(res) {
+    var VW = 1040, CX = 520, BARY = 128, PX = 300, BR = 330;
+    var parts = [];
+    parts.push('<g stroke="rgba(255,255,255,.05)" stroke-width="1">');
+    for (var gx = CX - 480; gx <= CX + 480; gx += 40) {
+      parts.push('<line x1="' + gx + '" y1="24" x2="' + gx + '" y2="210"/>');
+    }
+    parts.push('</g>');
+    parts.push('<rect x="' + (CX - BR) + '" y="' + (BARY - 4) + '" width="' + (BR * 2) + '" height="8" rx="4" fill="#9aa39d"/>');
+    parts.push('<rect x="' + (CX - 0.85 * PX) + '" y="' + (BARY - 7) + '" width="' + (0.41 * PX) + '" height="14" rx="7" fill="#5d665f"/>');
+    parts.push('<rect x="' + (CX + 0.44 * PX) + '" y="' + (BARY - 7) + '" width="' + (0.41 * PX) + '" height="14" rx="7" fill="#5d665f"/>');
+
+    function side(plates, dir, fill, ink) {
+      plates.forEach(function (p) {
+        var w = Math.max(2, p.t * PX);
+        var h = p.r * 2 * PX;
+        var cx = CX + dir * p.centre * PX;
+        var x = cx - w / 2;
+        var y = BARY - h / 2;
+        parts.push('<rect x="' + fmt(x) + '" y="' + fmt(y) + '" width="' + fmt(w) + '" height="' + fmt(h) + '" rx="' + fmt(Math.min(4, w / 2)) + '" fill="' + fill + '" stroke="rgba(0,0,0,.35)"/>');
+        if (w >= 15) {
+          parts.push('<text x="' + fmt(cx) + '" y="' + BARY + '" fill="' + ink + '" font-size="9" font-family="monospace" text-anchor="middle" transform="rotate(-90 ' + fmt(cx) + ' ' + BARY + ')" dominant-baseline="middle">' + p.w + '</text>');
+        }
+      });
+    }
+    side(res.left, -1, "#e9ece7", "#10130f");
+    side(res.right, 1, "#00ff66", "#02120a");
+
+    var comX = CX + res.shift * PX;
+    parts.push('<line x1="' + fmt(comX) + '" y1="34" x2="' + fmt(comX) + '" y2="212" stroke="#ffb648" stroke-width="1.5" stroke-dasharray="4 6"/>');
+    parts.push('<circle cx="' + fmt(comX) + '" cy="34" r="4" fill="#ffb648"/>');
+    parts.push('<text x="' + fmt(comX + 8) + '" y="30" fill="#ffb648" font-size="10" font-family="monospace" letter-spacing="1">COM</text>');
+
+    var grip = CX + res.shift * PX;
+    var half = 0.25 * PX;
+    [grip - half, grip + half].forEach(function (hx) {
+      parts.push('<line x1="' + fmt(hx) + '" y1="' + (BARY - 26) + '" x2="' + fmt(hx) + '" y2="' + (BARY + 26) + '" stroke="rgba(255,255,255,.55)" stroke-width="3"/>');
+    });
+    parts.push('<text x="' + fmt(grip) + '" y="212" fill="rgba(255,255,255,.45)" font-size="10" font-family="monospace" text-anchor="middle" letter-spacing="1">GRIP CENTRE</text>');
+
+    if (Math.abs(res.shift) > 0.004) {
+      var dir = res.shift > 0 ? 1 : -1;
+      parts.push('<line x1="' + CX + '" y1="72" x2="' + fmt(comX) + '" y2="72" stroke="rgba(255,182,72,.55)" stroke-width="1"/>');
+      parts.push('<text x="' + fmt((CX + comX) / 2) + '" y="64" fill="rgba(255,182,72,.85)" font-size="10" font-family="monospace" text-anchor="middle">' + (dir > 0 ? "+" : "") + (res.shift * 100).toFixed(1) + " cm</text>");
+    }
+    el.svg.innerHTML = parts.join("");
+  }
+
+  /* ---------- render ---------- */
+  function render() {
+    var res = analyse(state.bar, state.left, state.right);
+
+    el.total.textContent = fmt(res.totalMass);
+    el.leftV.textContent = fmt(res.L.mass);
+    el.rightV.textContent = fmt(res.R.mass);
+
+    buildDiagram(res);
+
+    var cm = res.shift * 100;
+    el.shiftLbl.textContent = (Math.abs(cm) < 0.05 ? "0.0" : (cm > 0 ? "+" : "") + cm.toFixed(1)) + " cm";
+    var scale = Math.max(24, Math.min(50, Math.abs(cm) * 2.2));
+    var pct = Math.min(50, scale);
+    el.tmFill.style.left = res.shift >= 0 ? "50%" : (50 - pct) + "%";
+    el.tmFill.style.width = pct + "%";
+    el.tmFill.style.background = Math.abs(cm) < 10 ? "#00ff66" : Math.abs(cm) < 18 ? "#ffb648" : "#ff6a5c";
+
+    el.grip.textContent = Math.abs(cm) < 0.05 ? "0 cm" : Math.abs(cm).toFixed(1) + " cm";
+    el.gripHint.textContent = res.heavy ? "Toward the " + res.heavy + " side" : "Hold the middle";
+
+    var cw = Math.abs(res.torque);
+    el.cw.textContent = cw < 0.05 ? "0 kg" : fmt(cw, 2) + " kg";
+    el.slide.textContent = !isFinite(res.slideOut) ? "—" : (res.slideOut * 100).toFixed(0) + " cm";
+
+    var v = verdictFor(res);
+    el.verdict.className = "verdict" + (v.level === "ok" ? "" : v.level === "warn" ? " warn" : " bad");
+    el.verdict.innerHTML = v.text + '<span>' + fmt(res.L.mass) + " kg + " + fmt(res.R.mass) + " kg + " + fmt(state.bar) +
+      " kg bar · torque " + (res.torque >= 0 ? "+" : "") + fmt(res.torque, 2) + " kg·m</span>";
+
+    renderPalette();
+    renderTrays(res);
+  }
+
+  function renderPalette() {
+    el.grid.innerHTML = "";
+    DENOMS.forEach(function (w) {
+      var left = remaining(w);
+      var b = document.createElement("button");
+      b.className = "plate-key";
+      b.disabled = left <= 0;
+      b.innerHTML = w + "<small>" + (left > 0 ? "x" + left + " left" : "none left") + "</small>";
+      b.addEventListener("click", function () { addPlate(w); });
+      el.grid.appendChild(b);
+    });
+  }
+
+  function renderTrays(res) {
+    document.querySelector(".js-lsum").textContent = fmt(res.L.mass) + " kg";
+    document.querySelector(".js-rsum").textContent = fmt(res.R.mass) + " kg";
+    el.trayL.innerHTML = "";
+    el.trayR.innerHTML = "";
+    if (!state.left.length) el.trayL.innerHTML = '<span class="empty">empty</span>';
+    if (!state.right.length) el.trayR.innerHTML = '<span class="empty">empty</span>';
+    state.left.slice().sort(function (a, b) { return b - a; }).forEach(function (w) {
+      el.trayL.appendChild(chip(w, "left"));
+    });
+    state.right.slice().sort(function (a, b) { return b - a; }).forEach(function (w) {
+      el.trayR.appendChild(chip(w, "right"));
+    });
+  }
+
+  function chip(w, side) {
+    var b = document.createElement("button");
+    b.className = "chip";
+    b.textContent = w;
+    b.addEventListener("click", function () {
+      var arr = side === "left" ? state.left : state.right;
+      var i = arr.indexOf(w);
+      if (i > -1) arr.splice(i, 1);
+      render();
+    });
+    return b;
+  }
+
+  function renderInv() {
+    el.inv.innerHTML = "";
+    DENOMS.forEach(function (w) {
+      var cell = document.createElement("label");
+      cell.className = "inv-cell";
+      var span = document.createElement("span");
+      span.textContent = w + " kg";
+      var input = document.createElement("input");
+      input.type = "number";
+      input.min = "0";
+      input.max = "9";
+      input.value = state.inventory[w] || 0;
+      input.addEventListener("change", function () {
+        var v = Math.max(0, Math.min(9, parseInt(input.value, 10) || 0));
+        state.inventory[w] = v;
+        input.value = v;
+        render();
+      });
+      cell.appendChild(span);
+      cell.appendChild(input);
+      el.inv.appendChild(cell);
+    });
+  }
+
+  function addPlate(w) {
+    if (remaining(w) <= 0) return;
+    (state.side === "left" ? state.left : state.right).push(w);
+    render();
+  }
+
+  function applyPlan(plan) {
+    state.left = plan.left.slice().sort(function (a, b) { return b - a; });
+    state.right = plan.right.slice().sort(function (a, b) { return b - a; });
+    render();
+  }
+
+  /* ---------- events ---------- */
+  document.getElementById("sideSeg").addEventListener("click", function (e) {
+    var b = e.target.closest("button");
+    if (!b) return;
+    Array.prototype.forEach.call(document.querySelectorAll("#sideSeg button"), function (x) { x.classList.remove("active"); });
+    b.classList.add("active");
+    state.side = b.dataset.side;
+  });
+
+  el.bar.addEventListener("input", function () {
+    var v = parseFloat(el.bar.value);
+    state.bar = isNaN(v) || v < 0 ? 0 : v;
+    render();
+  });
+
+  document.getElementById("resetBtn").addEventListener("click", function () {
+    state.left = [];
+    state.right = [];
+    render();
+  });
+
+  document.getElementById("swapBtn").addEventListener("click", function () {
+    var tmp = state.left;
+    state.left = state.right;
+    state.right = tmp;
+    render();
+  });
+
+  document.getElementById("planBtn").addEventListener("click", function () {
+    var t = parseFloat(el.target.value);
+    if (isNaN(t) || t <= 0) {
+      el.target.focus();
+      return;
+    }
+    var plan = solvePlan(Math.max(0, t - state.bar), state.inventory);
+    if (!plan) {
+      el.verdict.className = "verdict warn";
+      el.verdict.innerHTML = "No combination of your plates reaches <b>" + fmt(t) +
+        " kg</b>. Closest options live in the plate library; widen the target by a kilo and try again." +
+        "<span>Plates are counted from the inventory you entered.</span>";
+      return;
+    }
+    applyPlan(plan);
+    var achieved = analyse(state.bar, plan.left, plan.right).totalMass;
+    if (Math.abs(achieved - t) > 0.26) {
+      el.verdict.classList.add("warn");
+      el.verdict.insertAdjacentHTML("beforeend",
+        "<span>Closest your inventory reaches to " + fmt(t) + " kg is <b>" + fmt(achieved) +
+        " kg</b>. Add a plate to the library if you need the exact number.</span>");
+    }
+  });
+
+  /* ---------- scrollable case cards ---------- */
+  function hydrateCases() {
+    Array.prototype.forEach.call(document.querySelectorAll(".stack-item"), function (card) {
+      var bar = parseFloat(card.dataset.bar);
+      var l = card.dataset.left.split(",").map(Number);
+      var r = card.dataset.right.split(",").map(Number);
+      var res = analyse(bar, l, r);
+      var cm = Math.abs(res.shift) * 100;
+      card.querySelector(".js-shift").textContent = cm.toFixed(1);
+      card.querySelector(".js-imbal").textContent = fmt(res.imbalance) + " kg";
+      card.querySelector(".js-cw").textContent = fmt(Math.abs(res.torque), 2) + " kg";
+      var v = verdictFor(res);
+      var tag = card.querySelector(".js-tag");
+      tag.textContent = v.level === "ok" ? "Load it" : v.level === "warn" ? "Grip shift only" : "Different lift";
+      tag.style.color = v.level === "ok" ? "#00ff66" : v.level === "warn" ? "#ffb648" : "#ff6a5c";
+      card.querySelector(".js-note").innerHTML = v.text.replace(/<\/?b>/g, "");
+    });
+  }
+
+  /* ---------- motion ---------- */
+  function motion() {
+    if (!window.gsap) return;
+    var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce) return;
+
+    gsap.from(".hero-content > *", {
+      y: 26, opacity: 0, duration: 1, ease: "power3.out", stagger: 0.09, delay: 0.15
+    });
+
+    if (!window.ScrollTrigger) return;
+    gsap.registerPlugin(ScrollTrigger);
+
+    gsap.utils.toArray(".reveal").forEach(function (node) {
+      gsap.from(node, {
+        y: 32, opacity: 0, duration: 0.9, ease: "power2.out",
+        scrollTrigger: { trigger: node, start: "top 88%", once: true }
+      });
+    });
+
+    gsap.utils.toArray(".stack-item").forEach(function (card) {
+      gsap.fromTo(card, { scale: 0.96, opacity: 0.55 }, {
+        scale: 1, opacity: 1, ease: "none",
+        scrollTrigger: { trigger: card, start: "top 92%", end: "top 45%", scrub: true }
+      });
+    });
+  }
+
+  /* ---------- boot ---------- */
+  hydrateCases();
+  renderInv();
+  render();
+  motion();
+})();
+</script>
+</body>
+</html>
