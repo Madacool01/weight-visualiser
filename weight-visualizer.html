@@ -288,7 +288,7 @@ function build(){
         const toX=s*(off+p.thick/2);
         p.group.position.set(toX,barY,0); rig.add(p.group);
         made.push(p.group);
-        off+=p.thick+0.002;
+        off+=p.thick;
       });
       const lockX=s*(off+0.06);
       const col=collar(lockX,barY); rig.add(col);
@@ -324,7 +324,7 @@ function build(){
   if(mode==='dumbbell'){
     const gripHalf=0.32;
     const extra=0.10;
-    const stackLen=list=>list.reduce((a,w)=>a+plateThick(w)+0.012,0);
+    const stackLen=list=>list.reduce((a,w)=>a+plateThick(w),0);
     const offEnd=gripHalf+Math.max(stackLen(left),stackLen(right));
     const handleHalf=offEnd+0.05+0.06+extra;
     const handleLen=Math.max(1.15,handleHalf*2);
@@ -340,7 +340,7 @@ function build(){
           const toX=s*(off+p.thick/2);
           p.group.position.set(toX,0,0); grp.add(p.group);
           made.push(p.group);
-          off+=p.thick+0.002;
+          off+=p.thick;
         });
         const lockX=s*(off+0.062);
         const col=collar(lockX); grp.add(col);
@@ -371,7 +371,7 @@ function build(){
       p.group.rotation.y=Math.PI/2;
       p.group.position.set(0,py,0);
       p.group.scale.setScalar(0.72);
-      rig.add(p.group); py+=0.20;
+      rig.add(p.group); py+=p.thick*0.72;
     });
     if(sides.length){
       const tag=new THREE.Mesh(new THREE.PlaneGeometry(0.9,0.28),
