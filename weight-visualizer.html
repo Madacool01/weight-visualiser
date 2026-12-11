@@ -140,7 +140,7 @@
 
     <div>
       <div id="view"><div class="overlay"><div class="pill" id="pillMode">BARBELL • <b>per side</b></div><div class="pill" id="pillCount">0 plates</div></div><div class="hint">drag to orbit • scroll to zoom</div></div>
-      <div class="footer">Black bumper style like your reference — plate diameter scales with weight. Backpack shows exact plates packed inside.</div>
+      <div class="footer">Black bumper style like your reference — plate diameter scales with weight. Backpack shows exact plates packed.</div>
     </div>
   </div>
 </div>
@@ -363,18 +363,7 @@ function build(){
     });
   }
   if(mode==='backpack'){
-    const bagMat=new THREE.MeshStandardMaterial({color:0x16191c,roughness:0.9});
-    const bag=new THREE.Mesh(new THREE.BoxGeometry(1.5,1.7,0.9),bagMat);
-    bag.position.y=0.95; rig.add(bag);
-    const front=new THREE.Mesh(new THREE.BoxGeometry(1.5,1.7,0.06),
-      new THREE.MeshStandardMaterial({color:0x0e2a18,roughness:0.7,transparent:true,opacity:0.28}));
-    front.position.set(0,0.95,0.46); rig.add(front);
-    // straps
-    [-0.4,0.4].forEach(x=>{
-      const s=new THREE.Mesh(new THREE.BoxGeometry(0.16,1.5,0.06),new THREE.MeshStandardMaterial({color:0x232628}));
-      s.position.set(x,0.95,-0.48); rig.add(s);
-    });
-    // plates stacked flat inside, visible through front
+    // plates stacked flat, no bag shell
     let py=0.35;
     sides.forEach(w=>{
       const p=makePlate(w);
@@ -384,9 +373,11 @@ function build(){
       p.group.scale.setScalar(0.72);
       rig.add(p.group); py+=0.20;
     });
-    const tag=new THREE.Mesh(new THREE.PlaneGeometry(0.9,0.28),
-      new THREE.MeshBasicMaterial({map:faceTexture('BAG '+fmt(totalKg()-bagKg())),transparent:true}));
-    tag.position.set(0,1.95,0.2); rig.add(tag);
+    if(sides.length){
+      const tag=new THREE.Mesh(new THREE.PlaneGeometry(0.9,0.28),
+        new THREE.MeshBasicMaterial({map:faceTexture('BAG '+fmt(totalKg()-bagKg())),transparent:true}));
+      tag.position.set(0,py+0.25,0.2); rig.add(tag);
+    }
   }
 }
 
