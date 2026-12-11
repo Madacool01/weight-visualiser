@@ -88,7 +88,7 @@
       </div>
       <div class="row" style="margin-top:8px;display:none" id="sideRow">
         <div class="seg" id="balanceSeg">
-          <button data-bal="linked" class="active">Linked sides</button>
+          <button data-bal="linked" class="active">Linked</button>
           <button data-bal="independent">Independent</button>
         </div>
       </div>
@@ -152,8 +152,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 const KG_PLATES = [25,20,15,10,5,2.5,2,1.5,1.25,1,0.5];
 const LB = 2.20462;
 let mode='barbell', unit='kg';
-let sides=[]; // per-side plates (dumbbell) OR inside-bag plates (backpack)
-let left=[], right=[]; // barbell: each side loaded independently
+let sides=[]; // inside-bag plates (backpack)
+let left=[], right=[]; // barbell sides / dumbbell ends: each loaded independently
 let balanceMode='linked'; // 'linked' = every plate goes to both sides
 let activeSide='left';
 let history=[]; // addition log for barbell undo
@@ -322,19 +322,18 @@ function build(){
   if(mode==='dumbbell'){
     const gripHalf=0.32;
     const extra=0.10;
-    let stackLen=0;
-    sides.forEach(w=>{stackLen+=plateThick(w)+0.012;});
-    const offEnd=gripHalf+stackLen;
+    const stackLen=list=>list.reduce((a,w)=>a+plateThick(w)+0.012,0);
+    const offEnd=gripHalf+Math.max(stackLen(left),stackLen(right));
     const handleHalf=offEnd+0.05+0.06+extra;
     const handleLen=Math.max(1.15,handleHalf*2);
     [-1.35,1.35].forEach(z=>{
       const grp=new THREE.Group(); grp.position.set(0,y,z); rig.add(grp);
       const h=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,handleLen,20),steel);
       h.rotation.z=Math.PI/2; grp.add(h);
-      [-1,1].forEach(s=>{
+      [[-1,left],[1,right]].forEach(([s,list])=>{
         let off=gripHalf;
         const made=[];
-        sides.forEach((w)=>{
+        list.forEach((w)=>{
           const p=makePlate(w);
           const toX=s*(off+p.thick/2);
           p.group.position.set(toX,0,0); grp.add(p.group);
@@ -345,7 +344,7 @@ function build(){
         const col=collar(lockX); grp.add(col);
         if(doAnim&&made.length){
           const t0=performance.now();
-          const lastW1=sides[sides.length-1];
+          const lastW1=list[list.length-1];
           const beyondX=s*(handleHalf+0.25), sideZ=plateRadius(lastW1)+0.115+0.15;
           col.position.set(lockX,0,0);
           plateAnims.push({obj:col,fromX:lockX,fromY:0,fromZ:0,toX:beyondX,toY:0,toZ:0,start:t0,dur:350});
@@ -396,15 +395,16 @@ function sumR(){ return right.reduce((a,b)=>a+b,0); }
 function plateT(w){ return 0.022+0.0035*w; }
 // Real barbell geometry: plates start 44 cm from centre and stack outward.
 function balance(){
-  const moment=list=>{ let c=0.44,m=0; list.slice().sort((a,b)=>b-a).forEach(w=>{ const t=plateT(w); m+=w*(c+t/2); c+=t+0.004; }); return m; };
+  const start=mode==='dumbbell'?0.32:0.44;
+  const moment=list=>{ let c=start,m=0; list.slice().sort((a,b)=>b-a).forEach(w=>{ const t=plateT(w); m+=w*(c+t/2); c+=t+0.004; }); return m; };
   const total=bagKg()+sumL()+sumR();
   const torque=moment(right)-moment(left);
   return { torque, shift: total>0? torque/total : 0 };
 }
-function plateCount(){ return mode==='barbell'? left.length+right.length : sides.length; }
+function plateCount(){ return mode==='backpack'? sides.length : left.length+right.length; }
 function totalKg(){
   if(mode==='barbell') return bagKg()+sumL()+sumR();
-  if(mode==='dumbbell') return 2*(bagKg()+2*sumSides());
+  if(mode==='dumbbell') return 2*(bagKg()+sumL()+sumR());
   return bagKg()+sumSides();
 }
 function display(wKg){ return unit==='kg'? Math.round(wKg*100)/100 : Math.round(wKg*LB*100)/100; }
@@ -426,11 +426,12 @@ function counts(){
   const m={}; sides.forEach(w=>{m[w]=(m[w]||0)+1;}); return m;
 }
 function addPlate(w){
-  if(mode==='barbell'){
-    if(balanceMode==='linked'){ left.push(w); right.push(w); history.push({linked:true}); }
-    else { (activeSide==='left'?left:right).push(w); history.push({side:activeSide}); }
-  } else {
+  if(mode==='backpack'){
     sides.push(w);
+  } else if(balanceMode==='linked'){
+    left.push(w); right.push(w); history.push({linked:true});
+  } else {
+    (activeSide==='left'?left:right).push(w); history.push({side:activeSide});
   }
   shouldAnimate=true; update();
 }
@@ -440,7 +441,16 @@ function updateBalance(){
   const txt=document.getElementById('balanceText');
   box.style.display='block';
   box.className='balance';
-  if(!left.length&&!right.length){ tag.textContent='BALANCED'; txt.textContent='Load both sides to read the centre of mass.'; return; }
+  if(!left.length&&!right.length){ tag.textContent='BALANCED'; txt.textContent=mode==='dumbbell'?'Load both ends to check each dumbbell.':'Load both sides to read the centre of mass.'; return; }
+  if(mode==='dumbbell'){
+    const diff=sumR()-sumL(), abs=Math.abs(diff);
+    if(abs<0.01){ tag.textContent='BALANCED'; txt.textContent='Both ends match — each dumbbell sits level in your hand.'; return; }
+    const side=diff>0?'right':'left';
+    tag.textContent=(diff>0?'R +':'L +')+abs+' KG';
+    box.classList.add(abs<=1.5?'warn':'bad');
+    txt.textContent=`The ${side} end is ${abs} kg heavier. Add plates to the other end, or move one plate across.`;
+    return;
+  }
   const b=balance();
   const cm=b.shift*100, abs=Math.abs(cm);
   if(abs<0.05){ tag.textContent='BALANCED'; txt.textContent='Centre of mass sits on the bar centre — lift as normal.'; return; }
@@ -475,13 +485,20 @@ function update(){
       ? sideChip(left,'L')+sideChip(right,'R')
       : '<span style="color:#666;font-size:12px">No plates yet — tap plates above</span>';
     updateBalance();
+  } else if(mode==='dumbbell'){
+    label='PAIR TOTAL (2 DUMBBELLS)';
+    sub=`2 × [ handle ${display(bagKg())} + L ${display(sumL())} + R ${display(sumR())} ]`;
+    pill=`2× DUMBBELL • <b>${balanceMode==='linked'?'linked ends':'independent'}</b>`;
+    chipsEl.innerHTML = (left.length||right.length)
+      ? sideChip(left,'L')+sideChip(right,'R')
+      : '<span style="color:#666;font-size:12px">No plates yet — tap plates above</span>';
+    updateBalance();
   } else {
     const c=counts();
     const chipStr=Object.keys(c).sort((a,b)=>b-a).map(k=>`${c[k]}× ${unit==='kg'?k:+((+k)*LB).toFixed(1)}`).join(' + ')||'empty';
     chipsEl.innerHTML = sides.length? Object.keys(c).sort((a,b)=>b-a).map(k=>`<span class="chip">${c[k]} × ${unit==='kg'?k+' kg':((+k)*LB).toFixed(1)+' lb'}</span>`).join('') : '<span style="color:#666;font-size:12px">No plates yet — tap plates above</span>';
     document.getElementById('balanceBox').style.display='none';
-    if(mode==='dumbbell'){label='PAIR TOTAL (2 DUMBBELLS)';sub=`2 × [ handle ${display(bagKg())} + 2 ends × ${display(sumSides())} ] (${chipStr} per end)`;pill='2× DUMBBELL • <b>per end</b>';}
-    if(mode==='backpack'){label='BACKPACK TOTAL';sub=`bag ${display(bagKg())} + plates ${display(sumSides())} (${chipStr} inside)`;pill='BACKPACK • <b>inside</b>';}
+    label='BACKPACK TOTAL';sub=`bag ${display(bagKg())} + plates ${display(sumSides())} (${chipStr} inside)`;pill='BACKPACK • <b>inside</b>';
   }
   document.getElementById('totalLabel').textContent=label;
   document.getElementById('totalSub').textContent=sub;
@@ -489,7 +506,7 @@ function update(){
   document.getElementById('pillCount').textContent=`${plateCount()} plates • ${d} ${unit}`;
   const logName=mode==='barbell'?'Barbell':mode==='dumbbell'?'2xDB':'Backpack';
   document.getElementById('logLine').textContent=`${logName} ${d}${unit} — ${sub}`;
-  document.getElementById('plateTitle').textContent = mode==='backpack'?'Plates inside — backpack':mode==='dumbbell'?'Plates per end — each dumbbell':(balanceMode==='independent'?'Plates per side — pick a side':'Plates per side — barbell');
+  document.getElementById('plateTitle').textContent = mode==='backpack'?'Plates inside — backpack':mode==='barbell'?(balanceMode==='independent'?'Plates per side — pick a side':'Plates per side — barbell'):(balanceMode==='independent'?'Plates per end — pick a side':'Plates per end — dumbbells');
 }
 
 document.getElementById('modeSeg').addEventListener('click',e=>{
@@ -512,12 +529,13 @@ document.getElementById('animSeg').addEventListener('click',e=>{
 });
 document.getElementById('baseWeight').addEventListener('input',e=>{baseWeight=Number(e.target.value)||0;update();});
 document.getElementById('undoBtn').onclick=()=>{
-  if(mode==='barbell'){
+  if(mode==='backpack'){ sides.pop(); }
+  else {
     const a=history.pop();
     if(!a)return;
     if(a.linked){ left.pop(); right.pop(); }
     else { (a.side==='left'?left:right).pop(); }
-  } else { sides.pop(); }
+  }
   update();
 };
 document.getElementById('clearBtn').onclick=()=>{sides=[];left=[];right=[];history=[];update();};
@@ -525,8 +543,8 @@ document.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>{
   const p=b.dataset.preset;
   history=[];
   const set=list=>{
-    if(mode==='barbell'){ left=list.slice(); right=list.slice(); }
-    else { sides=list.slice(); }
+    if(mode==='backpack'){ sides=list.slice(); }
+    else { left=list.slice(); right=list.slice(); }
   };
   if(p==='5.5')set([2.5,2,1]);
   if(p==='5a')set([2.5,2.5]);
@@ -534,8 +552,9 @@ document.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>{
   shouldAnimate=true; update();
 });
 function syncSideUI(){
-  document.getElementById('sideRow').style.display = mode==='barbell'?'flex':'none';
-  document.getElementById('sidePick').style.display = (mode==='barbell'&&balanceMode==='independent')?'flex':'none';
+  const show= mode!=='backpack';
+  document.getElementById('sideRow').style.display=show?'flex':'none';
+  document.getElementById('sidePick').style.display=(show&&balanceMode==='independent')?'flex':'none';
 }
 document.getElementById('balanceSeg').addEventListener('click',e=>{
   const b=e.target.closest('button'); if(!b)return;
