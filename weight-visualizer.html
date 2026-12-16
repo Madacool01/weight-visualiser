@@ -5,62 +5,92 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Plate Visualizer — Barbell / Dumbbell / Backpack</title>
 <style>
-  :root{
+  :root, [data-theme="dark"]{
     --bg:#000000; --panel:#111214; --panel2:#17191c;
-    --text:#f2f4f3; --muted:#9aa0a3; --green:#00ff66; --green-dim:#0a3d1f;
-    --line:#232628; --chip:#1e2124;
+    --text:#f2f4f3; --muted:#9aa0a3; --green:#00ff66; --green-dim:#0a3d1f; --on-green:#04120a;
+    --line:#232628; --chip:#1e2124; --well:#0b0c0d;
+    --active-bg:#ffffff; --active-text:#000000;
+    --danger:#ff8a8a;
+    --chip-bg:#0e1511; --chip-line:#1d3a28; --chip-text:#c9ffda;
+    --log-line:#2c3134;
+    --ok-bg:#0c1410; --ok-line:#1d3a28; --ok-text:#00ff66;
+    --warn-bg:#14110a; --warn-line:#4a3a17; --warn-text:#ffb648;
+    --bad-bg:#140c0b; --bad-line:#4a2420; --bad-text:#ff8a8a;
+    --pill-bg:rgba(0,0,0,.6); --pill-text:#cfd3d4;
+    --hint-bg:rgba(0,0,0,.5);
+    --view-bg:radial-gradient(900px 500px at 60% 30%,#15181b 0%,#000 60%);
+    --note-bg:#0b0c0d;
+  }
+  [data-theme="light"]{
+    --bg:#f3f5f6; --panel:#ffffff; --panel2:#fafbfb;
+    --text:#111417; --muted:#5f686d; --green:#0fae52; --green-dim:#bfe6cd; --on-green:#ffffff;
+    --line:#dfe4e6; --chip:#eceff1; --well:#f1f4f5;
+    --active-bg:#14181b; --active-text:#ffffff;
+    --danger:#c93a3a;
+    --chip-bg:#e9f7ee; --chip-line:#b9e3c8; --chip-text:#0b6b33;
+    --log-line:#d3d9dc;
+    --ok-bg:#edf9f1; --ok-line:#b9e3c8; --ok-text:#0b7a38;
+    --warn-bg:#fff8e8; --warn-line:#efd79c; --warn-text:#a36200;
+    --bad-bg:#fdeeee; --bad-line:#f2c4c4; --bad-text:#c03636;
+    --pill-bg:rgba(255,255,255,.8); --pill-text:#2a3033;
+    --hint-bg:rgba(255,255,255,.72);
+    --view-bg:radial-gradient(900px 500px at 60% 30%,#ffffff 0%,#dfe5e8 70%);
+    --note-bg:#f1f4f5;
   }
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
   .wrap{max-width:1180px;margin:0 auto;padding:20px 18px 40px}
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
   header h1{margin:18px 0 4px;font-size:clamp(26px,5vw,44px);letter-spacing:.02em;font-weight:900}
   header p{margin:0 0 16px;color:var(--muted);font-size:15px}
-  header p b{color:#fff;font-weight:700} header p span{color:var(--green);font-weight:700}
+  header p b{color:var(--text);font-weight:700} header p span{color:var(--green);font-weight:700}
+  .theme-btn{background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:999px;padding:9px 16px;font-weight:800;font-size:13px;cursor:pointer;white-space:nowrap}
+  .theme-btn:hover{border-color:var(--green)}
   .layout{display:grid;grid-template-columns:340px 1fr;gap:14px}
   @media(max-width:900px){.layout{grid-template-columns:1fr}}
   .card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:18px;padding:16px}
   .row{display:flex;gap:8px;flex-wrap:wrap}
-  .seg{display:flex;background:#0b0c0d;border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px;flex:1}
+  .seg{display:flex;background:var(--well);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px;flex:1}
   .seg button{flex:1;border:0;border-radius:9px;padding:10px 6px;background:transparent;color:var(--muted);font-weight:800;cursor:pointer;font-size:13px}
-  .seg button.active{background:var(--green);color:#04120a}
-  .unit{display:flex;background:#0b0c0d;border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px}
+  .seg button.active{background:var(--green);color:var(--on-green)}
+  .unit{display:flex;background:var(--well);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px}
   .unit button{border:0;border-radius:9px;padding:10px 14px;background:transparent;color:var(--muted);font-weight:800;cursor:pointer}
-  .unit button.active{background:#fff;color:#000}
+  .unit button.active{background:var(--active-bg);color:var(--active-text)}
   h3{font-size:12px;letter-spacing:.14em;color:var(--muted);margin:16px 0 8px;text-transform:uppercase}
   .note{color:var(--muted);font-size:11px;margin-top:6px}
   .plates{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-  .plate-btn{background:var(--chip);border:1px solid var(--line);border-radius:12px;color:#fff;padding:10px 6px;cursor:pointer;text-align:center}
+  .plate-btn{background:var(--chip);border:1px solid var(--line);border-radius:12px;color:var(--text);padding:10px 6px;cursor:pointer;text-align:center}
   .plate-btn:hover{border-color:var(--green)}
   .plate-btn strong{display:block;font-size:15px}
   .plate-btn small{color:var(--muted);font-size:11px}
   .plate-btn .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:baseline}
   .actions{display:flex;gap:8px;margin-top:10px}
-  .btn{flex:1;border-radius:12px;padding:11px;border:1px solid var(--line);background:#0b0c0d;color:#fff;font-weight:700;cursor:pointer}
-  .btn.primary{background:var(--green);color:#04120a;border-color:var(--green)}
-  .btn.danger{color:#ff8a8a}
+  .btn{flex:1;border-radius:12px;padding:11px;border:1px solid var(--line);background:var(--well);color:var(--text);font-weight:700;cursor:pointer}
+  .btn.primary{background:var(--green);color:var(--on-green);border-color:var(--green)}
+  .btn.danger{color:var(--danger)}
   label{font-size:12px;color:var(--muted);display:block;margin:10px 0 6px}
-  input,select{width:100%;background:#0b0c0d;border:1px solid var(--line);color:#fff;border-radius:10px;padding:10px}
-  .total{background:#0b0c0d;border:1px solid var(--green-dim);border-radius:14px;padding:12px;margin-top:12px}
+  input,select{width:100%;background:var(--well);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:10px}
+  .total{background:var(--well);border:1px solid var(--green-dim);border-radius:14px;padding:12px;margin-top:12px}
   .total .big{font-size:30px;font-weight:900}
   .total .big small{font-size:14px;color:var(--muted);font-weight:600}
   .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-  .chip{background:#0e1511;border:1px solid #1d3a28;color:#c9ffda;border-radius:999px;padding:6px 10px;font-size:12px;font-weight:700}
-  .log{margin-top:10px;background:#0b0c0d;border:1px dashed #2c3134;border-radius:12px;padding:10px;font-size:13px;color:#d8dbdc;white-space:pre-wrap}
-  .balance{margin-top:10px;background:#0b0c0d;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:12px;line-height:1.45;color:#c9cfcc;display:none}
+  .chip{background:var(--chip-bg);border:1px solid var(--chip-line);color:var(--chip-text);border-radius:999px;padding:6px 10px;font-size:12px;font-weight:700}
+  .log{margin-top:10px;background:var(--well);border:1px dashed var(--log-line);border-radius:12px;padding:10px;font-size:13px;color:var(--text);white-space:pre-wrap}
+  .balance{margin-top:10px;background:var(--well);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:12px;line-height:1.45;color:var(--text);display:none}
   .balance b{display:block;font-size:11px;letter-spacing:.12em;color:var(--muted);margin-bottom:4px}
-  .balance.ok{border-color:#1d3a28;background:#0c1410}
-  .balance.ok b{color:var(--green)}
-  .balance.warn{border-color:#4a3a17;background:#14110a}
-  .balance.warn b{color:#ffb648}
-  .balance.bad{border-color:#4a2420;background:#140c0b}
-  .balance.bad b{color:#ff8a8a}
-  #view{position:relative;height:620px;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:radial-gradient(900px 500px at 60% 30%,#15181b 0%,#000 60%)}
+  .balance.ok{border-color:var(--ok-line);background:var(--ok-bg)}
+  .balance.ok b{color:var(--ok-text)}
+  .balance.warn{border-color:var(--warn-line);background:var(--warn-bg)}
+  .balance.warn b{color:var(--warn-text)}
+  .balance.bad{border-color:var(--bad-line);background:var(--bad-bg)}
+  .balance.bad b{color:var(--bad-text)}
+  #view{position:relative;height:620px;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:var(--view-bg)}
   #view canvas{display:block;width:100%;height:100%}
   .overlay{position:absolute;left:12px;top:12px;display:flex;gap:8px}
-  .pill{background:rgba(0,0,0,.6);border:1px solid var(--line);backdrop-filter:blur(6px);border-radius:999px;padding:7px 12px;font-size:12px;color:#cfd3d4}
+  .pill{background:var(--pill-bg);border:1px solid var(--line);backdrop-filter:blur(6px);border-radius:999px;padding:7px 12px;font-size:12px;color:var(--pill-text)}
   .pill b{color:var(--green)}
-  .hint{position:absolute;right:12px;bottom:10px;color:#6b7174;font-size:12px;background:rgba(0,0,0,.5);padding:6px 10px;border-radius:999px;border:1px solid var(--line)}
-  .footer{color:#6b7174;font-size:12px;margin-top:10px;text-align:center}
+  .hint{position:absolute;right:12px;bottom:10px;color:var(--muted);font-size:12px;background:var(--hint-bg);padding:6px 10px;border-radius:999px;border:1px solid var(--line)}
+  .footer{color:var(--muted);font-size:12px;margin-top:10px;text-align:center}
 </style>
 <script type="importmap">
 {"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}
@@ -69,7 +99,10 @@
 <body>
 <div class="wrap">
   <header>
-    <h1>MAKE IT OFFICIAL!</h1>
+    <div class="topbar">
+      <h1>MAKE IT OFFICIAL!</h1>
+      <button class="theme-btn" id="themeBtn" aria-label="Switch color theme">☀ Light mode</button>
+    </div>
     <p>I'll train <b>Sat &amp; Wed</b> to <span>build muscle.</span> — exact-plate tracker for home workouts</p>
   </header>
   <div class="layout">
@@ -205,13 +238,15 @@ const rim=new THREE.DirectionalLight(0x00ff66,0.9); rim.position.set(-5,3,-4); s
 const fill=new THREE.DirectionalLight(0x88aaff,0.5); fill.position.set(0,2,-6); scene.add(fill);
 
 // dust sparkles like reference
+const dustMat=new THREE.PointsMaterial({color:0x889090,size:0.02,transparent:true,opacity:0.55});
 {
   const n=350, pos=new Float32Array(n*3);
   for(let i=0;i<n;i++){pos[i*3]=(Math.random()-0.5)*12;pos[i*3+1]=Math.random()*5;pos[i*3+2]=(Math.random()-0.5)*8;}
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(pos,3));
-  scene.add(new THREE.Points(g,new THREE.PointsMaterial({color:0x889090,size:0.02,transparent:true,opacity:0.55})));
+  scene.add(new THREE.Points(g,dustMat));
 }
-const ground=new THREE.Mesh(new THREE.CircleGeometry(6,48),new THREE.MeshStandardMaterial({color:0x0a0b0c,roughness:1}));
+const groundMat=new THREE.MeshStandardMaterial({color:0x0a0b0c,roughness:1});
+const ground=new THREE.Mesh(new THREE.CircleGeometry(6,48),groundMat);
 ground.rotation.x=-Math.PI/2; scene.add(ground);
 
 let rig=new THREE.Group(); scene.add(rig);
@@ -553,7 +588,7 @@ function update(){
     pill=`BARBELL • <b>${balanceMode==='linked'?'linked sides':'independent'}</b>`;
     chipsEl.innerHTML = (left.length||right.length)
       ? sideChip(left,'L')+sideChip(right,'R')
-      : '<span style="color:#666;font-size:12px">No plates yet — tap plates above</span>';
+      : '<span style="color:var(--muted);font-size:12px">No plates yet — tap plates above</span>';
     updateBalance();
   } else if(mode==='dumbbell'){
     label='PAIR TOTAL (2 DUMBBELLS)';
@@ -561,12 +596,12 @@ function update(){
     pill=`2× DUMBBELL • <b>${balanceMode==='linked'?'linked ends':'independent'}</b>`;
     chipsEl.innerHTML = (left.length||right.length)
       ? sideChip(left,'L')+sideChip(right,'R')
-      : '<span style="color:#666;font-size:12px">No plates yet — tap plates above</span>';
+      : '<span style="color:var(--muted);font-size:12px">No plates yet — tap plates above</span>';
     updateBalance();
   } else {
     const c=counts();
     const chipStr=Object.keys(c).sort((a,b)=>b-a).map(k=>`${c[k]}× ${unit==='kg'?k:+((+k)*LB).toFixed(1)}`).join(' + ')||'empty';
-    chipsEl.innerHTML = sides.length? Object.keys(c).sort((a,b)=>b-a).map(k=>`<span class="chip">${c[k]} × ${unit==='kg'?k+' kg':((+k)*LB).toFixed(1)+' lb'}</span>`).join('') : '<span style="color:#666;font-size:12px">No plates yet — tap plates above</span>';
+    chipsEl.innerHTML = sides.length? Object.keys(c).sort((a,b)=>b-a).map(k=>`<span class="chip">${c[k]} × ${unit==='kg'?k+' kg':((+k)*LB).toFixed(1)+' lb'}</span>`).join('') : '<span style="color:var(--muted);font-size:12px">No plates yet — tap plates above</span>';
     document.getElementById('balanceBox').style.display='none';
     label='BACKPACK TOTAL';sub=`bag ${display(bagKg())} + plates ${display(sumSides())} (${chipStr} inside)`;pill='BACKPACK • <b>inside</b>';
   }
@@ -645,6 +680,25 @@ document.getElementById('copyBtn').onclick=async()=>{
   const t=document.getElementById('logLine').textContent;
   try{await navigator.clipboard.writeText(t);document.getElementById('copyBtn').textContent='Copied! Paste into reps log';setTimeout(()=>document.getElementById('copyBtn').textContent='Copy log line for reps log',1500);}catch{alert(t);}
 };
+
+// Theme switching (dark / light)
+let theme='dark';
+function applyTheme(t){
+  theme=t;
+  document.documentElement.dataset.theme=t;
+  const btn=document.getElementById('themeBtn');
+  btn.textContent = t==='dark' ? '☀ Light mode' : '🌙 Dark mode';
+  const light = t==='light';
+  scene.fog.color.setHex(light?0xeef1f3:0x000000);
+  scene.fog.density=light?0.02:0.028;
+  groundMat.color.setHex(light?0xd7dde0:0x0a0b0c);
+  dustMat.color.setHex(light?0x6b777c:0x889090);
+  dustMat.opacity=light?0.3:0.55;
+  try{localStorage.setItem('plateTheme',t);}catch{}
+}
+document.getElementById('themeBtn').onclick=()=>applyTheme(theme==='dark'?'light':'dark');
+try{const saved=localStorage.getItem('plateTheme'); if(saved==='light'||saved==='dark')theme=saved;}catch{}
+applyTheme(theme);
 
 function resize(){
   const w=view.clientWidth,h=view.clientHeight;
