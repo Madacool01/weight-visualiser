@@ -27,6 +27,7 @@
   .unit button{border:0;border-radius:9px;padding:10px 14px;background:transparent;color:var(--muted);font-weight:800;cursor:pointer}
   .unit button.active{background:#fff;color:#000}
   h3{font-size:12px;letter-spacing:.14em;color:var(--muted);margin:16px 0 8px;text-transform:uppercase}
+  .note{color:var(--muted);font-size:11px;margin-top:6px}
   .plates{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
   .plate-btn{background:var(--chip);border:1px solid var(--line);border-radius:12px;color:#fff;padding:10px 6px;cursor:pointer;text-align:center}
   .plate-btn:hover{border-color:var(--green)}
@@ -86,6 +87,13 @@
           <button data-unit="lb">lb</button>
         </div>
       </div>
+      <div class="row" style="margin-top:8px">
+        <div class="seg" id="typeSeg">
+          <button data-type="bumper" class="active">Bumper</button>
+          <button data-type="olympic">Olympic</button>
+          <button data-type="iron">Cast Iron</button>
+        </div>
+      </div>
       <div class="row" style="margin-top:8px;display:none" id="sideRow">
         <div class="seg" id="balanceSeg">
           <button data-bal="linked" class="active">Linked</button>
@@ -101,6 +109,7 @@
 
       <h3 id="plateTitle">Plates per side — barbell</h3>
       <div class="plates" id="plateGrid"></div>
+      <div class="note" id="plateTypeNote"></div>
       <div class="actions">
         <button class="btn" id="undoBtn">↩ Undo</button>
         <button class="btn danger" id="clearBtn">Clear</button>
@@ -140,7 +149,7 @@
 
     <div>
       <div id="view"><div class="overlay"><div class="pill" id="pillMode">BARBELL • <b>per side</b></div><div class="pill" id="pillCount">0 plates</div></div><div class="hint">drag to orbit • scroll to zoom</div></div>
-      <div class="footer">Black bumper style like your reference — plate diameter scales with weight. Backpack shows exact plates packed.</div>
+      <div class="footer">Pick Bumper, Olympic (color-coded) or Cast Iron plates — color and thickness change with the type. Backpack shows exact plates packed.</div>
     </div>
   </div>
 </div>
@@ -204,18 +213,43 @@ const steel=new THREE.MeshStandardMaterial({color:0xb8bec2,metalness:0.95,roughn
 const darkSteel=new THREE.MeshStandardMaterial({color:0x2a2e31,metalness:0.8,roughness:0.45});
 const rubber=(r)=>new THREE.MeshStandardMaterial({color:0x111314,roughness:0.85,metalness:0.05});
 
-function plateRadius(w){ // scale diameter with weight, like real bumpers
-  if(w>=25)return 0.85; if(w>=20)return 0.80; if(w>=15)return 0.72;
-  if(w>=10)return 0.64; if(w>=5)return 0.52; if(w>=2.5)return 0.44;
-  if(w>=2)return 0.40; if(w>=1.25)return 0.36; if(w>=1)return 0.33; return 0.29;
-}
-function plateThick(w){ return w>=10?0.16 : w>=5?0.13 : w>=2?0.10 : 0.075; }
+// Plate types: each has its own diameter, thickness and color code.
+const PLATE_TYPES={
+  bumper:{
+    name:'Bumper', note:'Black rubber • diameter grows with weight, thick', metalness:0.05, roughness:0.85,
+    radius(w){ if(w>=25)return 0.85; if(w>=20)return 0.80; if(w>=15)return 0.72; if(w>=10)return 0.64; if(w>=5)return 0.52; if(w>=2.5)return 0.44; if(w>=2)return 0.40; if(w>=1.25)return 0.36; if(w>=1)return 0.33; return 0.29; },
+    thick(w){ return w>=10?0.16 : w>=5?0.13 : w>=2?0.10 : 0.075; },
+    colors(){ return {bg:'#141617', ring:'#232728', text:'#f2f4f3', sub:'#e8eaeb'}; }
+  },
+  olympic:{
+    name:'Olympic', note:'Color-coded steel • IWF colors, thinner plates', metalness:0.55, roughness:0.4,
+    radius(w){ if(w>=15)return 0.86; if(w>=10)return 0.74; if(w>=5)return 0.58; if(w>=2.5)return 0.47; if(w>=2)return 0.43; if(w>=1.25)return 0.39; if(w>=1)return 0.36; return 0.32; },
+    thick(w){ return w>=20?0.10 : w>=10?0.085 : w>=5?0.07 : w>=2.5?0.06 : w>=1?0.05 : 0.045; },
+    colors(w){
+      const map={25:'#d21f2b',20:'#1f5fd1',15:'#f2c21a',10:'#1fa84f',5:'#f2f4f3'};
+      const bg=map[w]||'#3a3f43';
+      const light = w===15||w===5;
+      return {bg, ring:light?'rgba(0,0,0,0.25)':'rgba(255,255,255,0.22)', text:light?'#16181a':'#f2f4f3', sub:light?'#16181a':'#e8eaeb'};
+    }
+  },
+  iron:{
+    name:'Cast Iron', note:'Dark iron • compact diameter, thick and heavy', metalness:0.75, roughness:0.6,
+    radius(w){ if(w>=25)return 0.80; if(w>=20)return 0.76; if(w>=15)return 0.68; if(w>=10)return 0.60; if(w>=5)return 0.50; if(w>=2.5)return 0.42; if(w>=2)return 0.38; if(w>=1.25)return 0.34; if(w>=1)return 0.31; return 0.27; },
+    thick(w){ return w>=20?0.18 : w>=10?0.15 : w>=5?0.12 : w>=2?0.095 : 0.07; },
+    colors(){ return {bg:'#2b2d2f', ring:'#55595c', text:'#e2e5e6', sub:'#b9bec0'}; }
+  }
+};
+let plateType='bumper';
+function plateRadius(w){ return PLATE_TYPES[plateType].radius(w); }
+function plateThick(w){ return PLATE_TYPES[plateType].thick(w); }
+function plateColors(w){ return PLATE_TYPES[plateType].colors(w); }
 
-function faceTexture(label){
+function faceTexture(label, col){
+  col=col||plateColors(25);
   const c=document.createElement('canvas'); c.width=c.height=256;
   const x=c.getContext('2d');
-  x.fillStyle='#141617'; x.beginPath(); x.arc(128,128,126,0,7); x.fill();
-  x.strokeStyle='#232728'; x.lineWidth=6; x.beginPath(); x.arc(128,128,112,0,7); x.stroke();
+  x.fillStyle=col.bg; x.beginPath(); x.arc(128,128,126,0,7); x.fill();
+  x.strokeStyle=col.ring; x.lineWidth=6; x.beginPath(); x.arc(128,128,112,0,7); x.stroke();
   function arcText(text,radius,centerAngle,font,top,spacing=2){
     x.font=font; x.textAlign='center'; x.textBaseline='middle';
     const chars=[...text];
@@ -234,10 +268,10 @@ function faceTexture(label){
       a+=top?half+spacing/radius:-(half+spacing/radius);
     });
   }
-  x.fillStyle='#f2f4f3';
+  x.fillStyle=col.text;
   const topText=String(label).toUpperCase();
   arcText(topText,80,-Math.PI/2,'900 30px Arial',true,2);
-  x.fillStyle='#e8eaeb';
+  x.fillStyle=col.sub;
   arcText('PERSEUS',80,Math.PI/2,'800 21px Arial',false,3);
   const t=new THREE.CanvasTexture(c); t.anisotropy=4; return t;
 }
@@ -245,11 +279,12 @@ function fmt(wKg){
   return unit==='kg' ? (Number.isInteger(wKg)?String(wKg):String(wKg))+' KG' : (Math.round(wKg*LB*10)/10)+' LB';
 }
 function makePlate(wKg){
-  const r=plateRadius(wKg), t=plateThick(wKg);
+  const r=plateRadius(wKg), t=plateThick(wKg), PT=PLATE_TYPES[plateType], col=plateColors(wKg);
   const g=new THREE.Group();
-  const body=new THREE.Mesh(new THREE.CylinderGeometry(r,r,t,48),rubber());
+  const bodyMat=new THREE.MeshStandardMaterial({color:new THREE.Color(col.bg),roughness:PT.roughness,metalness:PT.metalness});
+  const body=new THREE.Mesh(new THREE.CylinderGeometry(r,r,t,48),bodyMat);
   body.rotation.z=Math.PI/2; g.add(body);
-  const tex=faceTexture(fmt(wKg));
+  const tex=faceTexture(fmt(wKg),col);
   const m=new THREE.MeshBasicMaterial({map:tex,transparent:true});
   const f1=new THREE.Mesh(new THREE.CircleGeometry(r*0.92,48),m);
   f1.position.x=t/2+0.001; f1.rotation.y=Math.PI/2; g.add(f1);
@@ -375,7 +410,7 @@ function build(){
     });
     if(sides.length){
       const tag=new THREE.Mesh(new THREE.PlaneGeometry(0.9,0.28),
-        new THREE.MeshBasicMaterial({map:faceTexture('BAG '+fmt(totalKg()-bagKg())),transparent:true}));
+        new THREE.MeshBasicMaterial({map:faceTexture('BAG '+fmt(totalKg()-bagKg()),{bg:'#141617', ring:'#232728', text:'#f2f4f3', sub:'#e8eaeb'}),transparent:true}));
       tag.position.set(0,py+0.25,0.2); rig.add(tag);
     }
   }
@@ -389,7 +424,7 @@ function plateT(w){ return 0.022+0.0035*w; }
 // Real barbell geometry: plates start 44 cm from centre and stack outward.
 function balance(){
   const start=mode==='dumbbell'?0.32:0.44;
-  const moment=list=>{ let c=start,m=0; list.slice().sort((a,b)=>b-a).forEach(w=>{ const t=plateT(w); m+=w*(c+t/2); c+=t+0.004; }); return m; };
+  const moment=list=>{ let c=start,m=0; list.slice().sort((a,b)=>b-a).forEach(w=>{ const t=plateT(w)*plateThick(w)/PLATE_TYPES.bumper.thick(w); m+=w*(c+t/2); c+=t+0.004; }); return m; };
   const total=bagKg()+sumL()+sumR();
   const torque=moment(right)-moment(left);
   return { torque, shift: total>0? torque/total : 0 };
@@ -410,10 +445,12 @@ function renderGrid(){
     const b=document.createElement('button'); b.className='plate-btn';
     const lab = unit==='kg'? w+' kg' : (Math.round(w*LB*10)/10)+' lb';
     const sub = unit==='kg'? (Math.round(w*LB*10)/10)+' lb' : w+' kg';
-    b.innerHTML=`<strong>${lab}</strong><small>+ ${sub}</small>`;
+    const col=plateColors(w).bg;
+    b.innerHTML=`<strong><span class="dot" style="background:${col};border:1px solid rgba(255,255,255,.25)"></span>${lab}</strong><small>+ ${sub}</small>`;
     b.onclick=()=>addPlate(w);
     grid.appendChild(b);
   });
+  document.getElementById('plateTypeNote').textContent=PLATE_TYPES[plateType].name+' — '+PLATE_TYPES[plateType].note;
 }
 function counts(){
   const m={}; sides.forEach(w=>{m[w]=(m[w]||0)+1;}); return m;
@@ -508,6 +545,11 @@ document.getElementById('modeSeg').addEventListener('click',e=>{
   b.classList.add('active'); mode=b.dataset.mode; sides=[]; left=[]; right=[]; history=[];
   document.getElementById('baseWeight').value = mode==='barbell'?20:mode==='dumbbell'?2:0.8;
   baseWeight=Number(document.getElementById('baseWeight').value); syncSideUI(); update();
+});
+document.getElementById('typeSeg').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b)return;
+  document.querySelectorAll('#typeSeg button').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active'); plateType=b.dataset.type; update();
 });
 document.getElementById('unitSeg').addEventListener('click',e=>{
   const b=e.target.closest('button'); if(!b)return;
